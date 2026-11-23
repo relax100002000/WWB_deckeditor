@@ -209,6 +209,7 @@ document.addEventListener('error', function(e) {
 	failedSrc[src] = true;
 	var c = null;
 	for(var i = 0; i < cardData.length; i++) if(cardData[i][SRC] == src) { c = cardData[i]; break; }
+	if(!c) c = artSrcCard[src];
 	if(c) img.setAttribute('src', makePlaceholder(c));
 }, true);
 
@@ -472,7 +473,7 @@ function addDeck(x)
 	{
 		if(charaArr.length >= CHARA_MAX) { toast("キャラデッキは15枚までです"); return; }
 		if(countById(charaArr, c[ID]) >= 1) { toast("キャラデッキに同じカード番号は1枚までです"); return; }
-		charaArr.push(c);
+		charaArr.push(withArt(c, pendingArtKey));
 		sortChara();
 	}
 	else
@@ -481,7 +482,7 @@ function addDeck(x)
 		if(BAN_LIST.indexOf(c[ID]) != -1) { toast("禁止カードです"); return; }
 		var limit = LIMIT_LIST.indexOf(c[ID]) != -1 ? 1 : SAME_ID_ACTION;
 		if(countById(actionArr, c[ID]) >= limit) { toast("同じカード番号のアクションカードは" + limit + "枚までです"); return; }
-		actionArr.push(c);
+		actionArr.push(withArt(c, pendingArtKey));
 		sortAction();
 	}
 
@@ -490,6 +491,12 @@ function addDeck(x)
 
 function delDeck(zone, idx)
 {
+	// ALT＋點牌組的卡：替換這一張的卡圖（不刪除）
+	if(window.event && window.event.altKey && zoneArr(zone)[idx])
+	{
+		openArtPicker(cardById[zoneArr(zone)[idx][ID]], {zone: zone, index: idx});
+		return;
+	}
 	var arr = zone == "chara" ? charaArr : actionArr;
 	if(idx >= arr.length) return;
 	arr.splice(idx, 1);
@@ -674,6 +681,15 @@ function onmouseShow(x, source)
 	else $('#cardinformation').css('margin', '150px 0px 0px 960px');
 
 	var c = x.alt ? cardById[x.alt] : null;
+	// 記住預覽來源；牌組的卡顯示該張的卡圖（異圖）與資料
+	bigPicSource = source; bigPicZone = ""; bigPicIdx = -1;
+	var m = (source == 'deck' && x.id) ? x.id.match(/^(chara|action)_(\d+)$/) : null;
+	if(m && c)
+	{
+		bigPicZone = m[1]; bigPicIdx = +m[2];
+		var row = zoneArr(m[1])[+m[2]];
+		if(row && row[ID] == c[ID]) c = row;
+	}
 	if(!c)
 	{
 		$("#cardinformation").css("visibility", "hidden");
@@ -704,6 +720,7 @@ function showInfotable(c)
 
 	str += infoRow("カード番号", escapeHtml(c[ID]));
 	str += infoRow("カード名", escapeHtml(c[NAME]));
+	if(c[RARITY]) str += infoRow("レアリティ", escapeHtml(c[RARITY]) + (cardArts(cardById[c[ID]] || c).length > 1 ? "　<span style='color:#888;font-size:12px;'>（點卡圖：異圖 " + cardArts(cardById[c[ID]] || c).length + " 張）</span>" : ""));
 	str += infoRow("種類", escapeHtml(c[TYPE]) + "カード");
 
 	if(isChara(c))
@@ -851,7 +868,7 @@ function showList()
 
 function buildCode()
 {
-	var ids = function(arr) { return arr.map(function(c) { return c[ID]; }); };
+	var ids = function(arr) { return arr.map(function(c) { return deckCardId(c); }); };
 	return ["chara"].concat(ids(charaArr)).join(",") + "\n" +
 		["action"].concat(ids(actionArr)).join(",");
 }
@@ -864,10 +881,10 @@ function parseCode(text)
 	{
 		var parts = lines[i].split(",").map(function(x) { return x.trim(); }).filter(function(x) { return x != ""; });
 		if(parts.length == 0) continue;
-		if(!cardById[parts[0]]) parts.shift();	// header (chara / action)
+		if(!cardFromCode(parts[0])) parts.shift();	// header (chara / action)
 		for(var j = 0; j < parts.length; j++)
 		{
-			var c = cardById[parts[j].toUpperCase()];
+			var c = cardFromCode(parts[j]);
 			if(!c) { unknown.push(parts[j]); continue; }
 			if(isChara(c)) ch.push(c); else ac.push(c);
 		}
@@ -1160,4 +1177,205 @@ function showVersion()
 	str += "資料・卡圖來源: 鳴潮：対決 トレーディングカードゲーム 公式サイト\n";
 
 	alert(str);
+}
+
+/* ========================================================= */
+/*  異圖（同卡號的別レアリティ／別イラスト）: js/alt_art.js      */
+/* ========================================================= */
+/* 牌組列是 cardData 的複本：SRC 換成所選卡圖、ART 欄記「カード番号@レアリティ」(例: BP01-018@★★)。
+ * 張數限制照舊以カード番号計算；存檔／Deck Code 寫 ART，讀回時還原成該卡圖；註解仍以カード番号存取。 */
+const ART = 17;
+var artSrcCard = {};   // 異圖網址 → 原卡（圖片讀取失敗時做文字卡用）
+
+function cardArts(card)
+{
+	var list = [{key: card[ID], src: card[SRC], rarity: card[RARITY], obtain: ""}];
+	var v = (typeof ALT_ART !== 'undefined' && ALT_ART[card[ID]]) || [];
+	for(var k = 0; k < v.length; k++)
+	{
+		var src = IMG_BASE + v[k][1];
+		if(src == card[SRC]) { list[0].obtain = v[k][2]; continue; }
+		list.push({key: card[ID] + "@" + v[k][0], src: src, rarity: v[k][0], obtain: v[k][2]});
+		artSrcCard[src] = card;
+	}
+	return list;
+}
+
+function withArt(card, key)
+{
+	if(!card || !key || key == card[ID]) return card;
+	var a = cardArts(card).filter(function(x) { return x.key == key; })[0];
+	if(!a) return card;
+	var c = card.slice();
+	c[SRC] = a.src;
+	c[RARITY] = a.rarity;
+	c[ART] = key;
+	return c;
+}
+
+function deckCardId(row) { return row[ART] || row[ID]; }
+
+// Deck Code の 1 項目 (カード番号 or カード番号@レアリティ) → 牌組列
+function cardFromCode(code)
+{
+	var p = String(code).split("@");
+	var c = cardById[p[0].toUpperCase()];
+	if(!c) return null;
+	return p.length > 1 ? withArt(c, c[ID] + "@" + p.slice(1).join("@")) : c;
+}
+
+// 預覽大圖：記住預覽來自哪裡（牌組的話點大圖＝替換那一張）
+var bigPicSource = "", bigPicZone = "", bigPicIdx = -1;
+
+function onBigPicClick(x)
+{
+	if(!x || !x.alt) return;
+	var c = cardById[x.alt];
+	if(!c) return;
+	if(bigPicSource == "deck" && bigPicZone)
+	{
+		var arr = bigPicZone == "chara" ? charaArr : actionArr;
+		if(arr[bigPicIdx] && arr[bigPicIdx][ID] == c[ID]) { openArtPicker(c, {zone: bigPicZone, index: bigPicIdx}); return; }
+	}
+	if(cardArts(c).length <= 1) { addDeck(x); return; }
+	openArtPicker(c, null);
+}
+
+function deckCopies(card)
+{
+	var out = [];
+	charaArr.forEach(function(r, i) { if(r[ID] == card[ID]) out.push({zone: "chara", index: i}); });
+	actionArr.forEach(function(r, i) { if(r[ID] == card[ID]) out.push({zone: "action", index: i}); });
+	return out;
+}
+
+function zoneArr(z) { return z == "chara" ? charaArr : actionArr; }
+
+function artPickerTouch() { return !!(window.matchMedia && window.matchMedia('(hover: none)').matches); }
+
+function openArtPicker(card, replace)
+{
+	closeArtPicker();
+	var arts = cardArts(card);
+	var copies = replace ? [] : deckCopies(card);
+	var pmode = "add", target = 0;
+	var current = replace ? deckCardId(zoneArr(replace.zone)[replace.index]) : card[ID];
+	var touch = artPickerTouch();
+	var ov = document.createElement("div");
+	ov.id = "artPicker";
+	ov.setAttribute("style", "position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.9);display:flex;flex-direction:column;align-items:center;padding:16px;box-sizing:border-box;");
+	var html = '<div style="width:100%;max-width:1100px;display:flex;align-items:center;gap:12px;color:#fff;margin-bottom:10px;">' +
+		'<b style="font-size:18px;flex:1;">' + escapeHtml(card[ID] + "　" + card[NAME]) + '　異圖 ' + arts.length + ' 張' + (replace ? '　<span style="color:#f0c040;">［替換卡圖］</span>' : '') + '</b>' +
+		'<span id="artPickerMsg" style="color:#9f9;font-size:14px;"></span>' +
+		'<button type="button" id="artPickerClose" style="font-size:16px;padding:4px 14px;cursor:pointer;">✕</button></div>' +
+		'<div style="color:#ddd;font-size:13px;width:100%;max-width:1100px;margin-bottom:8px;">' +
+		(replace ? '點選卡圖即替換牌組裡的這一張（只換這一張）。' : '點選卡圖即以該卡圖加入牌組（存檔記錄「カード番号@レアリティ」）。' + (copies.length ? '牌組已有這張卡，可切換成「替換」。' : '')) +
+		'點背景或按 Esc 關閉。</div>' +
+		(copies.length ? '<div id="artPickerMode" style="width:100%;max-width:1100px;color:#fff;font-size:14px;margin-bottom:8px;display:flex;flex-wrap:wrap;align-items:center;gap:8px;"></div>' : '') +
+		'<div id="artPickerGrid" style="width:100%;max-width:1100px;flex:1;overflow:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(' + (touch ? 110 : 160) + 'px,1fr));gap:10px;align-content:start;">';
+	arts.forEach(function(a) {
+		html += '<div class="artPickerItem" data-art="' + escapeHtml(a.key) + '" style="cursor:pointer;background:#222;border-radius:8px;padding:6px;text-align:center;' + (a.key == current ? 'outline:3px solid #f0c040;' : '') + '">' +
+			'<img loading="lazy" src="' + escapeHtml(a.src) + '" alt="" style="width:100%;border-radius:6px;display:block;" onerror="this.style.opacity=.3">' +
+			'<div style="color:#fff;font-size:13px;margin-top:4px;">' + escapeHtml(a.rarity || "") + (a.key == current ? '（目前）' : '') + '</div>' +
+			'<div style="color:#aaa;font-size:11px;">' + escapeHtml(a.obtain || "") + '</div></div>';
+	});
+	html += '</div><img id="artPickerZoom" alt="" style="position:fixed;display:none;pointer-events:none;z-index:10000;width:400px;max-width:45vw;max-height:90vh;object-fit:contain;border-radius:14px;box-shadow:0 6px 30px rgba(0,0,0,.8);background:#111;">';
+	ov.innerHTML = html;
+	document.body.appendChild(ov);
+
+	var modeBar = document.getElementById("artPickerMode");
+	function renderMode()
+	{
+		if(!modeBar) return;
+		var btn = function(m, label) { return '<button type="button" data-pmode="' + m + '" style="padding:5px 12px;border-radius:999px;cursor:pointer;border:1px solid #f0c040;' + (pmode == m ? 'background:#f0c040;color:#000;font-weight:bold;' : 'background:transparent;color:#f0c040;') + '">' + label + '</button>'; };
+		var h = btn("add", "加入一張") + btn("rep", "替換牌組裡的一張（" + copies.length + " 張）");
+		if(pmode == "rep")
+		{
+			h += '<span style="margin-left:6px;color:#ddd;">要換哪一張：</span>';
+			copies.forEach(function(cp, n) {
+				var row = zoneArr(cp.zone)[cp.index];
+				h += '<span data-copy="' + n + '" style="cursor:pointer;display:inline-flex;flex-direction:column;align-items:center;font-size:11px;color:#fff;padding:2px;border-radius:6px;' + (n == target ? 'outline:3px solid #f0c040;' : 'outline:1px solid #555;') + '">' +
+					'<img src="' + escapeHtml(cardImgSrc(row)) + '" alt="" style="height:64px;border-radius:4px;">' + escapeHtml(row[RARITY] || "") + '</span>';
+			});
+		}
+		modeBar.innerHTML = h;
+	}
+	renderMode();
+
+	var zoom = document.getElementById("artPickerZoom");
+	function placeZoom(e)
+	{
+		var w = zoom.offsetWidth || 400, h = zoom.offsetHeight || 560, gap = 24;
+		var x = e.clientX + gap, y = e.clientY - h / 2;
+		if(x + w > window.innerWidth - 8) x = e.clientX - gap - w;
+		if(x < 8) x = 8;
+		y = Math.max(8, Math.min(y, window.innerHeight - h - 8));
+		zoom.style.left = x + "px"; zoom.style.top = y + "px";
+	}
+	ov.addEventListener("mouseover", function(e) {
+		if(touch) return;
+		var item = e.target.closest ? e.target.closest(".artPickerItem") : null;
+		if(!item) { zoom.style.display = "none"; return; }
+		var src = item.querySelector("img").getAttribute("src");
+		if(zoom.getAttribute("src") != src) zoom.setAttribute("src", src);
+		zoom.style.display = "block";
+		placeZoom(e);
+	});
+	ov.addEventListener("mousemove", function(e) { if(zoom.style.display == "block") placeZoom(e); });
+	ov.addEventListener("mouseleave", function() { zoom.style.display = "none"; });
+
+	ov.addEventListener("click", function(e) {
+		if(e.target === ov || e.target.id == "artPickerClose") { closeArtPicker(); return; }
+		var pm = e.target.closest ? e.target.closest("[data-pmode]") : null;
+		if(pm) { pmode = pm.getAttribute("data-pmode"); renderMode(); return; }
+		var cpEl = e.target.closest ? e.target.closest("[data-copy]") : null;
+		if(cpEl) { target = +cpEl.getAttribute("data-copy"); renderMode(); return; }
+		var item = e.target.closest ? e.target.closest(".artPickerItem") : null;
+		if(!item) return;
+		var key = item.getAttribute("data-art");
+		var msg = document.getElementById("artPickerMsg");
+		if(replace)
+		{
+			zoneArr(replace.zone)[replace.index] = withArt(card, key);
+			showAlldeck();
+			closeArtPicker();
+			return;
+		}
+		if(pmode == "rep" && copies[target])
+		{
+			zoneArr(copies[target].zone)[copies[target].index] = withArt(card, key);
+			showAlldeck();
+			copies = deckCopies(card);
+			if(target >= copies.length) target = 0;
+			renderMode();
+			if(msg) msg.textContent = "已替換成：" + key;
+			return;
+		}
+		var before = charaArr.length + actionArr.length;
+		pendingArtKey = key;
+		try { addDeck({alt: card[ID]}); } finally { pendingArtKey = null; }
+		if(charaArr.length + actionArr.length > before)
+		{
+			if(msg) msg.textContent = "已加入：" + key;
+			if(!modeBar) { closeArtPicker(); openArtPicker(card, null); var m2 = document.getElementById("artPickerMsg"); if(m2) m2.textContent = "已加入：" + key; }
+			else { copies = deckCopies(card); renderMode(); }
+		}
+		else if(copies.length)
+		{
+			pmode = "rep"; renderMode();
+			if(msg) msg.textContent = "無法再加入，已切換成「替換」：選要換的那張，再點卡圖";
+		}
+	});
+	document.addEventListener("keydown", artPickerKey);
+}
+
+var pendingArtKey = null;
+
+function artPickerKey(e) { if(e.key == "Escape") closeArtPicker(); }
+
+function closeArtPicker()
+{
+	var ov = document.getElementById("artPicker");
+	if(ov) ov.parentNode.removeChild(ov);
+	document.removeEventListener("keydown", artPickerKey);
 }

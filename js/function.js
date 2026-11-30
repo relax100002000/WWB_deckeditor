@@ -749,7 +749,9 @@ function showInfotable(c)
 
 	var comment = "";
 	try { comment = localStorage.getItem(c[ID] + COMMENT_SUFFIX) || ""; } catch(e) {}
-	str += "<tr><td colspan='2'><textarea id='comment' placeholder='Comment' style='width: 96%; height: 40px; resize: vertical;' onchange=\"setComment('" + c[ID] + "')\">" + escapeHtml(comment) + "</textarea></td></tr>";
+	str += "<tr><td colspan='2'><textarea id='comment' placeholder='Comment' style='width: 270px; height: 40px; resize: vertical; vertical-align: middle;'>" + escapeHtml(comment) + "</textarea>" +
+		"<button style='vertical-align: middle; margin-left: 6px;' onclick=\"setComment('" + c[ID] + "')\">" + "更新" + "</button>" +
+		"<span id='commentMsg' style='font-size: 12px; color: #2e7d32; margin: 0 0 0 6px;'></span></td></tr>";
 
 	$("#infoTable").html(str);
 }
@@ -773,7 +775,10 @@ function setComment(id)
 		var v = $("#comment").val();
 		if(v != "") localStorage.setItem(id + COMMENT_SUFFIX, v);
 		else localStorage.removeItem(id + COMMENT_SUFFIX);
-	} catch(e) {}
+		$("#commentMsg").text((v != "" ? "保存しました" : "削除しました"));
+	} catch(e) {
+		$("#commentMsg").text("Failed");
+	}
 }
 
 /* ========================================================= */
@@ -1168,6 +1173,9 @@ function showVersion()
 	var str = "";
 	str += "鳴潮：対決 Deck Builder\n";
 	str += "(based on WIXOSS_deckeditor by ZZZ)\n";
+	str += "\n";
+	str += "20261130 v1.03\n";
+	str += "1.Comment 欄新增「更新」按鈕，按下才儲存並顯示結果（取消離開輸入框時自動存檔）\n";
 	str += "\n";
 	str += "20261130 v1.02\n";
 	str += "1.新增 TP01-001～005 (5張)、PR 異圖3張；BP01 共27張改以★版為一般卡圖、★★版改列異圖\n";

@@ -1169,6 +1169,9 @@ function showVersion()
 	str += "鳴潮：対決 Deck Builder\n";
 	str += "(based on WIXOSS_deckeditor by ZZZ)\n";
 	str += "\n";
+	str += "20261130 v1.02\n";
+	str += "1.新增 TP01-001～005 (5張)、PR 異圖3張；BP01 共27張改以★版為一般卡圖、★★版改列異圖\n";
+	str += "\n";
 	str += "20261123 v1.01\n";
 	str += "1.新增異圖切換功能(點預覽大圖／ALT+點牌組的卡)，存檔記錄卡號@レアリティ\n";
 	str += "\n";

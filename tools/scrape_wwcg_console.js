@@ -48,7 +48,8 @@
 		const prods = new Set();
 		vs.forEach(v => {
 			if(!v.obtain) prods.add('PR');
-			else v.obtain.split('、').forEach(p => prods.add(p.trim()));
+			// 商品コード (SD01 / BP01 / TP01 ...) 以外の入手方法 (大会賞品・ギフトボックス等) は PR 扱い
+			else v.obtain.split('、').forEach(p => { p = p.trim(); prods.add(/^[A-Z]{2}\d{2}$/.test(p) ? p : 'PR'); });
 		});
 		const isC = b.type_id == 3;
 		let img = String(b.img || '');

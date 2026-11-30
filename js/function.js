@@ -350,6 +350,9 @@ function checkall()
 function uncheckall()
 {
 	$("input[type=checkbox]").prop("checked", false);
+	$("#textsearch").val("");
+	// 篩選用的下拉選單回到預設 (第一個選項)；牌組清單・排序・語言不動
+	$("select[id^=select]").not("#selectDeck, #selectSort, #selectLang").each(function() { this.selectedIndex = 0; });
 }
 
 function clickSpan(x)

@@ -162,3 +162,5 @@ body.dockOpen{padding-bottom:72vh}
 .chip.k-red input:checked + span{background:#e04848;color:#fff;border-color:#e04848}
 .chip.k-blue input:checked + span{background:#3f8fe0;color:#fff;border-color:#3f8fe0}
 .chip.k-green input:checked + span{background:#3daa55;color:#fff;border-color:#3daa55}
+/* 手機：牌組列展開時縮小高度，避免擋住卡片庫 */
+@media (max-width:700px),(max-height:520px){#dockPanel{max-height:36vh}body.dockOpen{padding-bottom:calc(36vh + 56px)}}

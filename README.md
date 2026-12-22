@@ -27,6 +27,9 @@
 - 更新資料：`tools/scrape_wwcg_console.js`（在官網卡片頁的 Console 執行，產生 cardData 行）
 
 ## Release note
+20261222 v1.05
+1.手機版：牌組列展開時縮小高度，不再擋住卡片庫
+
 20261222 v1.04
 1. 新增 search/index.html：手機友善的卡片搜尋頁（可安裝成 App，含「返回 Card Search」連結與手動安裝步驟），搜尋語法（色 c、屬性 a、武器 w、所屬 f、キャラ ch、數值 lv／cost／spd／dmg 等）、篩選面板（種類／キャラ／色／レベル／屬性／武器／所属／コスト／スピード／ダメージ／タグ／収録）、異圖切換、註解（與組牌器共用）；詳情頁不顯示レアリティ
 2. 搜尋頁組牌功能：畫面底部可收合的牌組列（キャラデッキ15／アクションデッキ40），牌組清單與 Deck Code 和 index.html 共用 localStorage（WWBDeckNameList），可載入 index.html 存的牌組，儲存／另存後 index.html 也看得到；キャラ同卡號1張、アクション同卡號3張（BAN／LIMIT 依 card_info.js）

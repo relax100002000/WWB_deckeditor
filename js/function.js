@@ -1177,6 +1177,10 @@ function showVersion()
 	str += "鳴潮：対決 Deck Builder\n";
 	str += "(based on WIXOSS_deckeditor by ZZZ)\n";
 	str += "\n";
+	str += "20261222 v1.04\n";
+	str += "1.新增 search/index.html：手機友善的卡片搜尋頁 (可安裝成 App)，含搜尋語法、篩選面板、異圖切換、註解 (與組牌器共用)\n";
+	str += "2.搜尋頁組牌功能：底部可收合牌組列，牌組與 index.html 共用 (WWBDeckNameList)；點卡加入／長按看詳細／長按牌組內的卡換異圖；匯出顯示 Deck Code，匯入貼上 Deck Code\n";
+	str += "\n";
 	str += "20261130 v1.03\n";
 	str += "1.Comment 欄新增「更新」按鈕，按下才儲存並顯示結果（取消離開輸入框時自動存檔）\n";
 	str += "\n";

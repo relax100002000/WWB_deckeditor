@@ -27,6 +27,11 @@
 - 更新資料：`tools/scrape_wwcg_console.js`（在官網卡片頁的 Console 執行，產生 cardData 行）
 
 ## Release note
+20261222 v1.04
+1. 新增 search/index.html：手機友善的卡片搜尋頁（可安裝成 App，含「返回 Card Search」連結與手動安裝步驟），搜尋語法（色 c、屬性 a、武器 w、所屬 f、キャラ ch、數值 lv／cost／spd／dmg 等）、篩選面板（種類／キャラ／色／レベル／屬性／武器／所属／コスト／スピード／ダメージ／タグ／収録）、異圖切換、註解（與組牌器共用）；詳情頁不顯示レアリティ
+2. 搜尋頁組牌功能：畫面底部可收合的牌組列（キャラデッキ15／アクションデッキ40），牌組清單與 Deck Code 和 index.html 共用 localStorage（WWBDeckNameList），可載入 index.html 存的牌組，儲存／另存後 index.html 也看得到；キャラ同卡號1張、アクション同卡號3張（BAN／LIMIT 依 card_info.js）
+3. 牌組列展開時：點卡庫的卡＝加入牌組，長按1秒＝看詳細；收起時點卡＝看詳細；詳情頁有「＋加入牌組」（可選異圖後加入）；長按1秒（電腦右鍵）牌組裡的卡圖＝更換異圖；「匯出」顯示 Deck Code，「匯入」貼上 Deck Code；異圖記成「卡號@レアリティ」與 index.html 相同
+
 20261130 v1.03
 1. Comment 欄新增「更新」按鈕，按下才儲存並顯示結果（取消離開輸入框時自動存檔）
 

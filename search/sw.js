@@ -1,6 +1,6 @@
 /* 鳴潮：対決 カード検索 service worker
  * 同網域檔案（頁面、card_info.js、alt_art.js、圖示）採「網路優先、離線時用快取」；卡圖交給瀏覽器快取。 */
-var CACHE = 'wwbsearch-v3';
+var CACHE = 'wwbsearch-v4';
 var PRECACHE = ['./', './index.html', './app.js', './style.css', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', '../js/card_info.js', '../js/alt_art.js'];
 self.addEventListener('install', function(e){
   e.waitUntil(caches.open(CACHE).then(function(c){ return c.addAll(PRECACHE); }).then(function(){ return self.skipWaiting(); }));

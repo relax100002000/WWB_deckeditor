@@ -64,6 +64,45 @@ var FACETS = [
 	{key:'tag', label:'タグ', values: allValues('tag'), scroll:true, modal:'tm', show:function(){ return typeAllows(['アクション']); }, ctx:'アクション'},
 	{key:'set', label:'収録', values: ordered(PRODUCT_LIST.map(function(p){ return p[0]; }), allValues('set')), labelOf:function(v){ return esc(v) + (SET_NAME[v] ? ' <small>' + esc(SET_NAME[v]) + '</small>' : ''); }}
 ];
+/* ===== 稀有度（只在搜尋頁）：沒勾＝每張卡只顯示最低版本（同原本）；勾了＝搜尋結果改列出所選稀有度的各個版本（異圖各自一格） ===== */
+function variantsOf(c){
+	var list = [{rarity: c[RARITY]}];
+	(((typeof ALT_ART !== 'undefined') ? ALT_ART : {})[c[ID]] || []).forEach(function(a){ var src = IMG_BASE + a[1]; if(src != c[SRC]) list.push({src: src, rarity: a[0]}); });
+	return list;
+}
+var RARITY_ORDER = ["★", "★★", "★★★", "★★★★", "★★★★★", "PR★", "PR★★", "PR★★★", "PR★★★★"];
+CARDS.forEach(function(x){
+	x.vars = variantsOf(x.c).filter(function(r){ return r; });
+	if(x.vars.length) x.vars[0].base = true;
+	x.v.rarity = [];
+	x.vars.forEach(function(r){ if(r.rarity && x.v.rarity.indexOf(r.rarity) == -1) x.v.rarity.push(r.rarity); });
+});
+(function(){
+	var f = {key:'rarity', label:'稀有度', values: ordered(RARITY_ORDER, allValues('rarity')), scroll: allValues('rarity').length > 12};
+	var at = FACETS.map(function(f){ return f.key; }).indexOf("set");
+	if(at >= 0) FACETS.splice(at, 0, f); else FACETS.push(f);
+})();
+function variantRow(c, r){
+	var row = c.slice();
+	if(r.id) row[ID] = r.id;   // 有獨立卡號的異圖用自己的卡號；沒有的維持原卡號、只換卡圖
+	if(r.src != null) row[SRC] = r.src;
+	if(typeof RARE !== 'undefined') row[RARE] = r.rarity;
+	if(typeof RARITY !== 'undefined') row[RARITY] = r.rarity;
+	row.baseId = c[ID];
+	return row;
+}
+function expandRarity(out){
+	var sel = state.sel.rarity;
+	if(!sel || !sel.length) return out;
+	var res = [];
+	out.forEach(function(x){
+		x.vars.forEach(function(r){
+			if(sel.indexOf(r.rarity) == -1) return;
+			res.push(r.base ? x : Object.assign({}, x, {c: variantRow(x.c, r), variant: true}));
+		});
+	});
+	return res;
+}
 var MODE_HINT = {any:'任一：具有任一個所選項目即可。', all:'全部：所選項目都要有，可以多出其他項目。', exact:'完全一致：剛好就是所選項目，不能多也不能少。'};
 function facet(key){ return FACETS.filter(function(f){ return f.key == key; })[0]; }
 function visible(f){ return !f.show || f.show(); }
@@ -223,7 +262,7 @@ function compute(){
 			return r ? r * d : a.idx - b.idx;
 		});
 	}
-	return out;
+	return expandRarity(out);
 }
 
 /* ===== 畫面 ===== */

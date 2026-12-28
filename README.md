@@ -27,6 +27,9 @@
 - 更新資料：`tools/scrape_wwcg_console.js`（在官網卡片頁的 Console 執行，產生 cardData 行）
 
 ## Release note
+20261228 v1.13
+1. battle.html：對手選單標出「CPU 牌組」（內建漂泊者（女）／熾霞／秧秧，為預設）；貼上的牌組可取名存下，之後直接選
+
 20261228 v1.12
 1. 新增 battle.html：自動練牌程式。128 種卡的效果自動處理，可和 AI（強／普通／弱）對戰或自己操作雙方；可讀組牌器的牌組或貼上 Deck Code，附提示、復原、對抗檢討與存紀錄
 

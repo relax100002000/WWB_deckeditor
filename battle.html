@@ -22,7 +22,7 @@ select,textarea,input[type=text]{width:100%;background:var(--pan);border:1px sol
 textarea{height:96px;resize:vertical}.f label{color:var(--mut)}
 .ck{display:flex;gap:9px;align-items:flex-start;margin:8px 0;cursor:pointer}.ck input{width:18px;height:18px;margin-top:3px;flex:none;accent-color:var(--gold)}
 .ck small,.mut{color:var(--mut);font-size:13px}.err{color:#ff9a90;white-space:pre-line;margin:12px 0}
-.go{display:flex;gap:10px;flex-wrap:wrap;margin-top:22px}.go .pri{font-size:18px;padding:12px 30px}
+.sv{display:flex;gap:8px;margin-top:6px}.sv input{flex:1;min-width:0}.sv button{white-space:nowrap}select+div textarea{margin-top:6px;display:block}.del{margin-top:6px;font-size:13px;padding:4px 10px;min-height:34px}.go{display:flex;gap:10px;flex-wrap:wrap;margin-top:22px}.go .pri{font-size:18px;padding:12px 30px}
 /* 對戰 */
 #game{height:100dvh;display:grid;grid-template-columns:minmax(0,1fr) 300px;grid-template-rows:auto minmax(0,1fr)}
 #bar{grid-column:1/-1;display:flex;gap:8px;align-items:center;padding:6px 12px;background:var(--pan);border-bottom:1px solid var(--line)}
@@ -73,8 +73,8 @@ textarea{height:96px;resize:vertical}.f label{color:var(--mut)}
 <h1>鳴潮：對決 練牌</h1>
 <p class="mut">效果自動處理，可以和 AI 對戰或自己操作雙方。非官方工具。<a href="index.html" style="color:var(--gold)">回組牌器</a></p>
 <h2>牌組</h2>
-<div class="f"><label for="d0">你的牌組</label><div><select id="d0"></select><textarea id="c0" aria-label="你的牌組代碼" placeholder="貼上組牌器的 Deck Code，或「SD01-017 x2」這種牌表" hidden></textarea></div>
-<label for="d1">對手的牌組</label><div><select id="d1"></select><textarea id="c1" aria-label="對手的牌組代碼" placeholder="貼上組牌器的 Deck Code，或「SD01-017 x2」這種牌表" hidden></textarea></div>
+<div class="f"><label for="d0">你的牌組</label><div><select id="d0"></select><div id="b0" hidden><textarea id="c0" aria-label="你的牌組代碼" placeholder="貼上組牌器的 Deck Code，或「SD01-017 x2」這種牌表"></textarea><div class="sv"><input type="text" id="n0" maxlength="40" placeholder="幫這副牌取名" aria-label="牌組名稱"><button id="k0">存成牌組</button></div></div><button class="del" id="x0" hidden>刪除這副存下的牌組</button></div>
+<label for="d1">對手的牌組</label><div><select id="d1"></select><div id="b1" hidden><textarea id="c1" aria-label="對手的牌組代碼" placeholder="貼上組牌器的 Deck Code，或「SD01-017 x2」這種牌表"></textarea><div class="sv"><input type="text" id="n1" maxlength="40" placeholder="幫這副牌取名" aria-label="牌組名稱"><button id="k1">存成牌組</button></div></div><button class="del" id="x1" hidden>刪除這副存下的牌組</button></div>
 <label for="mode">對手</label><select id="mode"><option value="hard">AI 強</option><option value="normal">AI 普通</option><option value="easy">AI 弱</option><option value="self">自己操作雙方</option></select>
 <label for="first">先攻</label><select id="first"><option value="r">隨機</option><option value="0">你</option><option value="1">對手</option></select></div>
 <h2>設定</h2>
@@ -483,11 +483,18 @@ function checkDeck(d){const e=[],ns=[...new Set(d.chara.map(i=>E.DB[i].name))];i
  if(d.chara.length>15)e.push('角色牌組最多 15 張');if(new Set(d.chara).size!=d.chara.length)e.push('同卡號的角色只能放 1 張');if(d.action.length!=40)e.push('行動牌組要 40 張，現在有 '+d.action.length+' 張');
  const c={};d.action.forEach(i=>c[i]=(c[i]||0)+1);Object.entries(c).forEach(([i,n])=>{if(n>3)e.push(ZN(i)+'（'+i+'）超過 3 張');const o=E.DB[i].own;if(o!='共通'&&!ns.includes(o))e.push(ZN(i)+'（'+i+'）的專屬角色不在牌組裡')});return e}
 const saved=store.get('WWBDeckNameList',[])||[];
-function fillDecks(){const op=[...Object.entries(DECKS).map(([k,d])=>`<option value="p:${k}">${esc(d.name)}</option>`),...saved.map(n=>`<option value="s:${esc(n)}">${esc(n)}（組牌器）</option>`),'<option value="code">貼上牌組代碼…</option>'].join('');['d0','d1'].forEach(i=>$(i).innerHTML=op)}
+let mine=store.get('WWB_battle_decks',[])||[];
+function fillDecks(){const op=(v,n)=>`<option value="${esc(v)}">${esc(n)}</option>`,grp=(l,x)=>x?`<optgroup label="${l}">${x}</optgroup>`:'';
+ const cpu=op('p:ai',DECKS.ai.name),me=op('p:tsubaki',DECKS.tsubaki.name),kept=mine.map(d=>op('m:'+d.name,d.name)).join(''),ed=saved.map(n=>op('s:'+n,n)).join(''),code=op('code','貼上牌組代碼…');
+ [0,1].forEach(i=>{const s=$('d'+i),v=s.value;s.innerHTML=(i?grp('CPU 牌組',cpu)+grp('存下的牌組',kept)+grp('其他',me):grp('內建',me+cpu)+grp('存下的牌組',kept))+grp('組牌器的牌組',ed)+code;if(v)s.value=v;if(!s.value)s.value=i?'p:ai':'p:tsubaki'})}
 fillDecks();const cfg0=store.get('WWB_battle_cfg',{});
 [['d0','p:tsubaki'],['d1','p:ai'],['mode','hard'],['first','r']].forEach(([k,d])=>{$(k).value=cfg0[k]||d;if(!$(k).value)$(k).value=d});['c0','c1'].forEach(k=>$(k).value=cfg0[k]||'');['autopay','stack','under','order'].forEach(k=>{if(k in cfg0)$('o_'+k).checked=cfg0[k]});
-const syncCode=()=>[0,1].forEach(i=>{$('c'+i).hidden=$('d'+i).value!='code'});syncCode();$('d0').onchange=$('d1').onchange=syncCode;
-function getDeck(i){const v=$('d'+i).value;if(v=='code')return parseDeck($('c'+i).value);if(v[0]=='p')return DECKS[v.slice(2)];let t='';try{t=localStorage.getItem('WWB_deck_'+v.slice(2))||''}catch(e){}return parseDeck(t)}
+const syncCode=()=>[0,1].forEach(i=>{$('b'+i).hidden=$('d'+i).value!='code';$('x'+i).hidden=!$('d'+i).value.startsWith('m:')});syncCode();$('d0').onchange=$('d1').onchange=syncCode;
+[0,1].forEach(i=>{$('k'+i).onclick=()=>{const d=parseDeck($('c'+i).value),e=checkDeck(d),n=$('n'+i).value.trim();if(!n)e.unshift('請先幫牌組取名');if(mine.some(x=>x.name==n))e.unshift('已經有同名的牌組');$('err').textContent=e.join('\n');if(e.length)return;
+  mine.push({name:n,chara:d.chara,action:d.action});store.set('WWB_battle_decks',mine);if(!(store.get('WWB_battle_decks',[])||[]).some(x=>x.name==n)){mine.pop();$('err').textContent='這個瀏覽器不能存資料，請改用貼上的方式';return}
+  fillDecks();$('d'+i).value='m:'+n;$('c'+i).value=$('n'+i).value='';syncCode();toast('已存下「'+n+'」')};
+ $('x'+i).onclick=()=>{const n=$('d'+i).value.slice(2);if(!confirm('刪除「'+n+'」？'))return;mine=mine.filter(x=>x.name!=n);store.set('WWB_battle_decks',mine);fillDecks();syncCode()}});
+function getDeck(i){const v=$('d'+i).value;if(v=='code')return parseDeck($('c'+i).value);if(v[0]=='p')return DECKS[v.slice(2)];if(v[0]=='m')return mine.find(x=>x.name==v.slice(2))||{chara:[],action:[]};let t='';try{t=localStorage.getItem('WWB_deck_'+v.slice(2))||''}catch(e){}return parseDeck(t)}
 /* ---- 對局 ---- */
 let S=null,G=null,Q=null,sel=[],mode='',ctx=null,undoS=[],recs=[],hint=null,showOpp=false,busy=0,self=false,ver=0,peek=false;
 $('start').onclick=()=>{const ds=[0,1].map(getDeck),er=ds.flatMap((d,i)=>checkDeck(d).map(x=>(i?'對手的牌組：':'你的牌組：')+x));$('err').textContent=er.join('\n');if(er.length)return;

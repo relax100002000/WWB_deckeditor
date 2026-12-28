@@ -27,6 +27,9 @@
 - 更新資料：`tools/scrape_wwcg_console.js`（在官網卡片頁的 Console 執行，產生 cardData 行）
 
 ## Release note
+20261228 v1.11
+1.search/：黑暗模式下卡片資料表內的按鈕（如「列出專用卡」「關聯卡」）看不到字，改為淺色底深色字
+
 20261228 v1.10
 1.search/：卡片詳細不再顯示「収録」
 

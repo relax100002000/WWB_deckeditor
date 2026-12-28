@@ -425,7 +425,6 @@ function infoTable(c, art){
 		r('ダメージ', esc(c[DAMAGE]));
 		if(c[TAG]) r('タグ', splitList(c[TAG]).map(function(t){ return '＜' + esc(t) + '＞'; }).join(''));
 	}
-	r('収録', esc(splitList(c[PRODUCT]).join('、')));
 	var notes = [];
 	if(BAN_LIST.indexOf(c[ID]) != -1) notes.push('禁止カード');
 	if(LIMIT_LIST.indexOf(c[ID]) != -1) notes.push('制限カード (1枚)');

@@ -1,0 +1,586 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<title>鳴潮：對決 練牌</title>
+<style>
+:root{--bg:#12161c;--pan:#1b212a;--pan2:#242c37;--ink:#eef1f5;--mut:#9aa6b5;--line:#333e4c;--gold:#e2c07a;--r:#e2564c;--g:#35a873;--b:#3f8fe0;--cw:92px;color-scheme:dark}
+*{box-sizing:border-box}html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 "Noto Sans TC","Microsoft JhengHei","PingFang TC",system-ui,sans-serif}
+button,select,textarea,input{font:inherit;color:inherit}
+button{cursor:pointer;background:var(--pan2);border:1px solid var(--line);border-radius:8px;padding:8px 14px;min-height:40px}
+button:hover{border-color:var(--gold)}button:focus-visible,.cd:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+button.pri{background:var(--gold);color:#201a0c;border-color:var(--gold);font-weight:700}button:disabled{opacity:.4;cursor:default}
+[hidden]{display:none!important}
+/* 開始畫面 */
+#setup{max-width:760px;margin:0 auto;padding:32px 18px 60px}
+#setup h1{font-size:30px;margin:0 0 4px}#setup h2{font-size:17px;margin:26px 0 8px;color:var(--gold)}
+.f{display:grid;grid-template-columns:110px 1fr;gap:10px 14px;align-items:center}
+select,textarea,input[type=text]{width:100%;background:var(--pan);border:1px solid var(--line);border-radius:8px;padding:9px 10px;font-size:16px}
+textarea{height:96px;resize:vertical}.f label{color:var(--mut)}
+.ck{display:flex;gap:9px;align-items:flex-start;margin:8px 0;cursor:pointer}.ck input{width:18px;height:18px;margin-top:3px;flex:none;accent-color:var(--gold)}
+.ck small,.mut{color:var(--mut);font-size:13px}.err{color:#ff9a90;white-space:pre-line;margin:12px 0}
+.go{display:flex;gap:10px;flex-wrap:wrap;margin-top:22px}.go .pri{font-size:18px;padding:12px 30px}
+/* 對戰 */
+#game{height:100dvh;display:grid;grid-template-columns:minmax(0,1fr) 300px;grid-template-rows:auto minmax(0,1fr)}
+#bar{grid-column:1/-1;display:flex;gap:8px;align-items:center;padding:6px 12px;background:var(--pan);border-bottom:1px solid var(--line)}
+#bar button{padding:4px 11px;min-height:34px;font-size:14px}#bar .sp{flex:1}#ti{font-weight:700;white-space:nowrap}
+#lf{display:flex;flex-direction:column;min-height:0;min-width:0}#bd{flex:1;display:flex;flex-direction:column;min-height:0;overflow:auto;padding:8px 12px;gap:6px}#ft{padding:0 12px 10px;border-top:1px solid var(--line);background:#161b23}
+.pl{display:grid;grid-template-columns:auto auto minmax(0,1fr);gap:6px 16px;align-items:center;background:var(--pan);border:1px solid var(--line);border-radius:12px;padding:8px 12px}
+.pl.on{border-color:var(--gold)}
+.lf{text-align:center;min-width:64px}.lf b{display:block;font-size:38px;line-height:1;font-variant-numeric:tabular-nums}.lf span{font-size:12px;color:var(--mut)}
+.lf .adv{display:inline-block;background:var(--gold);color:#201a0c;border-radius:5px;padding:0 6px;font-weight:700;margin-top:4px}
+.chs{display:flex;gap:8px;align-items:flex-end}.ch{position:relative;--cw:66px}.ch.ld{--cw:88px}.ch .tg{white-space:nowrap;overflow:hidden;position:absolute;left:0;right:0;bottom:0;background:#000b;font-size:11px;text-align:center;border-radius:0 0 6px 6px;line-height:1.5}
+.ch.ld .cd{box-shadow:0 0 0 2px var(--gold)}
+.zs{min-width:0;display:flex;flex-direction:column;gap:6px}.zr{display:flex;align-items:center;gap:8px;min-width:0}
+.zr>button{padding:2px 9px;min-height:30px;font-size:13px;flex:none}
+.res{display:flex;--cw:40px;min-height:56px;padding-right:20px;min-width:0;overflow:hidden}.res .cd{margin-right:-14px}
+.hand{display:flex;justify-content:center;gap:6px;flex-wrap:wrap;padding:12px 0 8px;min-height:60px}
+.hand.op{--cw:46px;padding:0;min-height:0;justify-content:flex-start}
+#mid{flex:1;min-height:150px;display:grid;grid-template-columns:1fr auto 1fr;gap:12px;align-items:center;--cw:88px}
+.act{display:flex;gap:6px;flex-wrap:wrap;align-content:center}.act.o{justify-content:flex-end}
+.act .cd:first-child{box-shadow:0 0 0 2px #fff8}#vs{text-align:center;min-width:96px;color:var(--mut);font-size:14px}#vs b{display:block;font-size:20px;color:var(--ink)}
+.cap{font-size:12px;color:var(--mut);width:100%}.act.o .cap{text-align:right}
+.cd{position:relative;width:var(--cw);aspect-ratio:5/7;border-radius:6px;background:var(--pan2);border:2px solid var(--c,#556);overflow:hidden;flex:none;padding:0;min-height:0;display:block;text-align:left}
+.cd img{width:100%;height:100%;object-fit:cover;display:block}.cd .fb{position:absolute;inset:0;padding:5px;font-size:12px;line-height:1.25;display:none}
+.cd.nf img{display:none}.cd.nf .fb{display:block}
+.cd .nm{position:absolute;left:0;right:0;bottom:0;background:#000c;font-size:11px;line-height:1.35;padding:2px 3px;text-align:center}
+.cd.red{--c:var(--r)}.cd.grn{--c:var(--g)}.cd.blu{--c:var(--b)}.cd.bk{background:repeating-linear-gradient(45deg,#2a3442 0 6px,#222a35 6px 12px);border-color:#46536a}
+.cd.dim{opacity:.38}.cd.can{cursor:pointer}.cd.can:hover{transform:translateY(-4px)}.cd.sel{transform:translateY(-10px);box-shadow:0 0 0 3px var(--gold)}
+#ask{background:var(--pan2);border:1px solid var(--gold);border-radius:12px;padding:9px 13px;display:flex;gap:8px 10px;flex-wrap:wrap;align-items:center;z-index:3}
+#ask .q{font-weight:700;flex:1 1 220px}#ask .hint{flex-basis:100%;font-size:14px;color:var(--mut)}#ask .hint b{color:var(--ink)}
+.mix{display:inline-flex;gap:5px;align-items:center;margin:2px 12px 2px 0}.dot{width:10px;height:10px;border-radius:50%;background:var(--c)}
+#sd{border-left:1px solid var(--line);display:flex;flex-direction:column;min-height:0;background:var(--pan)}
+#pv{padding:12px;border-bottom:1px solid var(--line);min-height:300px;max-height:60%;overflow:auto}#pv .cd{--cw:150px;margin:0 auto 10px}#pv h3{margin:0;font-size:17px}#pv p{margin:6px 0;font-size:14px;white-space:pre-line}
+#log{flex:1;overflow:auto;padding:10px 12px;font-size:13px;line-height:1.55}#log div.t{color:var(--gold);margin-top:8px}#log .me::before{content:"你　";color:#8fc4ff}#log .ai::before{content:"對手　";color:#ffb0a8}
+/* 視窗 */
+#mo{position:fixed;inset:0;background:#000a;display:grid;place-items:center;padding:14px;z-index:10}
+#mo .bx{background:var(--pan);border:1px solid var(--line);border-radius:14px;max-width:760px;width:100%;max-height:92dvh;overflow:auto;padding:18px}
+#mo h2{margin:0 0 10px;font-size:19px}#mo .gr{display:flex;flex-wrap:wrap;gap:16px 10px;--cw:104px;padding:12px 0}#mo .ft{display:flex;gap:10px;flex-wrap:wrap;justify-content:flex-end;position:sticky;bottom:-18px;background:var(--pan);padding:10px 0 12px}
+#mo li{margin:6px 0}#peek{position:fixed;right:16px;bottom:16px;z-index:11}
+.rv{width:100%;border-collapse:collapse;font-size:14px}.rv th,.rv td{text-align:left;padding:7px 6px;border-bottom:1px solid var(--line);vertical-align:top}.rv th{color:var(--mut);font-weight:400}.bad{color:#ffb0a8}
+.phone{display:none}
+@media(max-height:760px){:root{--cw:78px}.ch{--cw:56px}.ch.ld{--cw:74px}#mid{min-height:122px;--cw:74px}}
+@media(max-width:900px){#game{grid-template-columns:minmax(0,1fr)}#sd{display:none;position:fixed;inset:46px 0 0;z-index:8;border:0;top:78px}#sd.on{display:flex}.phone{display:inline-block}#bar{padding:5px 8px;gap:5px;flex-wrap:wrap}#bar .sp{display:none}#bar button{flex:1 1 auto;padding:4px 6px;font-size:13px}#ti{order:-1;flex-basis:100%;text-align:center}
+:root{--cw:66px}#bd{padding:6px}.pl{grid-template-columns:auto minmax(0,1fr);gap:6px 10px;padding:7px 8px}.zs{grid-column:1/-1}.ch{--cw:50px}.ch.ld{--cw:66px}.lf b{font-size:32px}#mid{--cw:58px;min-height:120px;gap:6px}#vs{min-width:62px;font-size:12px}#vs b{font-size:16px}.hand.op{--cw:34px}.res{--cw:32px;min-height:45px}#mo .gr{--cw:86px}.f{grid-template-columns:1fr;gap:4px}.f label{margin-top:8px}.cd .nm{font-size:10px}#pv{min-height:0}#ft{padding:0 8px 8px}#ft .hand{flex-wrap:nowrap;overflow-x:auto;justify-content:flex-start;padding:12px 2px 6px}#ft .hand .cd:first-child{margin-left:auto}#ft .hand .cd:last-child{margin-right:auto}#ask{padding:8px 10px;gap:7px}#ask .q{flex-basis:100%}#ask button{padding:6px 11px;flex:1 1 auto;white-space:nowrap}.lf{min-width:56px}#ti{font-size:14px}#mid{min-height:96px}.hand.op{position:static}.pl{gap:4px 10px}}
+@media(prefers-reduced-motion:no-preference){.cd{transition:transform .12s}}
+</style>
+</head>
+<body>
+<main id="setup">
+<h1>鳴潮：對決 練牌</h1>
+<p class="mut">效果自動處理，可以和 AI 對戰或自己操作雙方。非官方工具。<a href="index.html" style="color:var(--gold)">回組牌器</a></p>
+<h2>牌組</h2>
+<div class="f"><label for="d0">你的牌組</label><div><select id="d0"></select><textarea id="c0" aria-label="你的牌組代碼" placeholder="貼上組牌器的 Deck Code，或「SD01-017 x2」這種牌表" hidden></textarea></div>
+<label for="d1">對手的牌組</label><div><select id="d1"></select><textarea id="c1" aria-label="對手的牌組代碼" placeholder="貼上組牌器的 Deck Code，或「SD01-017 x2」這種牌表" hidden></textarea></div>
+<label for="mode">對手</label><select id="mode"><option value="hard">AI 強</option><option value="normal">AI 普通</option><option value="easy">AI 弱</option><option value="self">自己操作雙方</option></select>
+<label for="first">先攻</label><select id="first"><option value="r">隨機</option><option value="0">你</option><option value="1">對手</option></select></div>
+<h2>設定</h2>
+<label class="ck"><input type="checkbox" id="o_autopay"><span>自動付協奏<br><small>關閉時每次都讓你確認要付哪幾張，並先選好建議的牌。</small></span></label>
+<label class="ck"><input type="checkbox" id="o_stack" checked><span>協奏區的同名聲骸加傷可以疊加<br><small>例如 3 張刺玫菇＋無冠者＝＋3。官方 Q&amp;A 沒有直接回答。</small></span></label>
+<label class="ck"><input type="checkbox" id="o_under" checked><span>升級時，疊在下面的【升級】能力全部再發動<br><small>依規則書 603.1.2.2.2。關閉時只有原本最上面那張會發動。</small></span></label>
+<label class="ck"><input type="checkbox" id="o_order"><span>多個效果同時發動時，由你決定順序</span></label>
+<div class="err" id="err" role="alert"></div>
+<div class="go"><button class="pri" id="start">開始對戰</button><button id="rules0">規則與未確定的處理</button></div>
+</main>
+<div id="game" hidden>
+<div id="bar"><button id="quit">離開</button><span id="ti"></span><span class="sp"></span><button id="undo" title="回到你上一個決定">復原</button><button id="peekAI">看對手手牌</button><button id="rev">檢討</button><button id="save">存紀錄</button><button id="rules1">規則</button><button class="phone" id="tlog">紀錄</button></div>
+<div id="lf"><div id="bd"></div><div id="ft"></div></div>
+<aside id="sd"><div id="pv"><p class="mut">把滑鼠移到卡片上看效果；手機長按卡片。</p></div><div id="log" aria-live="polite"></div></aside>
+</div>
+<div id="mo" hidden role="dialog" aria-modal="true"></div><button id="peek" class="pri" hidden>回到選擇</button>
+<script src="js/card_info.js"></script>
+<script>
+/* ===== 規則引擎：依綜合規則書 2026-09-12、Q&A 2026-12-15 ===== */
+const E=(()=>{
+const RED='赤',GRN='緑',BLU='青';
+const DB={};
+function load(rows){rows.forEach(r=>{DB[r[0]]={id:r[0],name:r[1],isC:r[2]=='キャラ',lv:+r[3]||0,col:r[4],own:r[5],cost:+r[6]||0,spd:+r[7]||0,dmg:+r[8]||0,tags:r[12]?r[12].split(','):[],text:r[15]||'',ls:/■【リーダースキル】/.test(r[15]||'')}})}
+const D=(S,u)=>DB[S.c[u]],has=(S,u,t)=>D(S,u).tags.includes(t);
+const rnd=S=>{S.r=(Math.imul(S.r,1664525)+1013904223)>>>0;return S.r/4294967296};
+const shuf=(S,a)=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(rnd(S)*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const rm=(a,u)=>{const i=a.indexOf(u);if(i>=0)a.splice(i,1);return i>=0};
+const nT=()=>({combo:[0,0],noSw:[0,0],noCo:[0,0],red:[0,0],henso:[0,0],used:[[],[]],nd:[0,0],hurt:[0,0],h6:{},win:-1,fought:0,done:{},delay:[]});
+function newGame(decks,o={}){
+ const S={c:[],p:[],turn:1,tp:o.first?1:0,step:'lead0',t:nT(),nx:{red:[0,0],noCo:[0,0]},b:[null,null],mod:{},ent:{},adv:[0,0],q:[],over:null,r:(o.seed||1)>>>0,opt:Object.assign({stack:1,under:1,order:0},o.opt),log:o.log?[]:null};
+ decks.forEach((d,p)=>{const mk=a=>a.map(id=>{if(!DB[id])throw Error('沒有這張卡：'+id);S.c.push(id);return S.c.length-1});
+  const cd=mk(d.chara),dk=mk(d.action);
+  S.p.push({life:20,hand:[],deck:dk,res:[],trash:[],act:[],cd,ch:[],kn:[],open:0})});
+ for(let i=0;i<8;i++)rnd(S);
+ S.p.forEach(P=>{shuf(S,P.deck);const z=P.cd.filter(u=>D(S,u).lv==0);if(z.length!=3)throw Error('角色牌組要剛好 3 種角色，每種各 1 張 Lv0');z.forEach(u=>{rm(P.cd,u);P.ch.push([u])})});
+ return S}
+const top=st=>st[st.length-1];
+const cname=(S,p,s)=>D(S,top(S.p[p].ch[s])).name;
+const lead=(S,p)=>cname(S,p,0);
+const idxOf=(S,p,n)=>S.p[p].ch.findIndex(st=>D(S,top(st)).name==n);
+const actC=(S,p,id,leadOnly)=>S.p[p].ch.some((st,s)=>(!leadOnly||s==0)&&st.some(u=>S.c[u]==id));
+const L=(S,p,s)=>{if(S.log)S.log.push({t:S.turn,p,s})};
+let NAME=id=>DB[id]?DB[id].name:'';
+const nm=(S,u)=>'《'+NAME(S.c[u])+'》';
+/* ---- 移動 ---- */
+function toHand(S,p,u,known){S.p[p].hand.push(u);if(known)S.p[p].kn.push(u)}
+function offHand(S,p,u){rm(S.p[p].hand,u);rm(S.p[p].kn,u)}
+function reshuf(S,p){const P=S.p[p];if(!P.deck.length&&P.trash.length){P.deck=shuf(S,P.trash);P.trash=[];L(S,p,'牌庫用完，棄牌區洗回牌庫')}}
+function draw(S,p,n){const P=S.p[p];let k=0;while(k<n){reshuf(S,p);if(!P.deck.length)break;P.hand.push(P.deck.pop());k++;reshuf(S,p)}if(k)L(S,p,'抽 '+k+' 張')}
+function topRes(S,p,n){const P=S.p[p];for(let i=0;i<n&&P.deck.length;i++){const u=P.deck.pop();P.res.push(u);L(S,p,'牌庫頂 '+nm(S,u)+' 放進協奏區')}}
+function topHand(S,p,n){const P=S.p[p];for(let i=0;i<n&&P.deck.length;i++){const u=P.deck.pop();toHand(S,p,u,1);L(S,p,'公開牌庫頂 '+nm(S,u)+'，加入手牌')}}
+function discard(S,p,us){us.forEach(u=>{offHand(S,p,u);S.p[p].trash.push(u);L(S,p,'棄掉 '+nm(S,u))})}
+function fromTrash(S,p,u){rm(S.p[p].trash,u);toHand(S,p,u,1);L(S,p,'從棄牌區拿回 '+nm(S,u))}
+/* ---- 觸發 ---- */
+const CH={},AC={};
+const arr=x=>Array.isArray(x)?x:[x];
+function push(S,p,u,fx,ev){if(!fx.if||fx.if(S,p,u,ev))S.q.push({p,u,fx,ev})}
+function emitC(S,e,ev){for(const p of [S.tp,1-S.tp]){const v=ev(p);S.p[p].ch.forEach((st,s)=>st.forEach(u=>{const f=CH[S.c[u]];if(f&&f[e])arr(f[e]).forEach(x=>{if(!x.lead||s==0)push(S,p,u,x,v)})}))}}
+function emitA(S,p,u,e,ev){const f=AC[S.c[u]];if(f&&f[e])arr(f[e]).forEach(x=>{if(!x.adv||S.adv[p])push(S,p,u,x,ev)})}
+function check(S){if(S.over)return;const lose=[0,1].map(p=>S.p[p].life<=0||(!S.p[p].deck.length&&!S.p[p].trash.length));
+ if(lose[0]||lose[1]){S.over={w:lose[0]&&lose[1]?-1:lose[0]?1:0,why:S.p[0].life<=0||S.p[1].life<=0?'生命值歸 0':'牌庫和棄牌區都沒有牌'};S.q=[];return}
+ reshuf(S,0);reshuf(S,1)}
+function* settle(S){for(;;){check(S);if(S.over||!S.q.length)return;
+ const p=S.q.some(x=>x.p==S.tp)?S.tp:1-S.tp,mine=S.q.filter(x=>x.p==p);let x=mine[0];
+ if(mine.length>1&&S.opt.order){const i=yield{k:'order',p,opts:mine.map(m=>m.u),title:'先處理哪一個效果？'};x=mine[i]||x}
+ S.q.splice(S.q.indexOf(x),1);yield* x.fx.run(S,x.p,x.u,x.ev||{})}}
+/* ---- 傷害與數值 ---- */
+function hit(S,p,src,n,isCard){const o=1-p;if(n<=0)return 0;
+ if(actC(S,o,'BP01-001',1))n++;
+ if(actC(S,o,'BP01-002',1)&&!S.t.nd[o])n--;
+ S.t.nd[o]++;
+ if(n<=0){L(S,o,'傷害被減到 0');return 0}
+ S.p[o].life-=n;S.t.hurt[o]=1;L(S,p,nm(S,src)+' 造成 '+n+' 點傷害（對方剩 '+Math.max(0,S.p[o].life)+'）');
+ if(isCard)emitA(S,p,src,'dealt',{});return n}
+function heal(S,p,n){S.p[p].life+=n;L(S,p,'恢復 '+n+' 點生命（剩 '+S.p[p].life+'）');
+ S.p[p].ch.forEach(st=>st.forEach(u=>{if(S.c[u]=='BP01-006'&&(S.t.h6[u]||0)<2){S.t.h6[u]=(S.t.h6[u]||0)+1;S.q.push({p,u,fx:{run:function*(S,p){draw(S,p,1)}}})}}))}
+const SETS={'BP01-034':['山を轟かせる崩火','焦熱'],'BP01-036':['夜にこびり付く白霜','凝縮'],'BP01-038':['谷を突き抜ける長風','気動'],'BP01-040':['二度と輝かない沈日','消滅'],'BP01-042':['闇を取り払う浮星','回折']};
+const firstUsed=(S,p,f)=>S.t.used[p].find(f);
+function echo(S,p,u){let n=0;const seen={};S.p[p].res.forEach(r=>{const e=SETS[S.c[r]];if(!e||!has(S,u,e[1]))return;if(!S.opt.stack&&seen[S.c[r]])return;
+ if(new Set(S.p[p].res.filter(x=>has(S,x,e[0])).map(x=>D(S,x).name)).size<2)return;seen[S.c[r]]=1;
+ const f=firstUsed(S,p,x=>has(S,x,e[1]));if(f===u||(f===undefined))n++});return n}
+function cardDmg(S,p,u){const d=D(S,u);let n=d.dmg+((S.mod[u]||{}).dmg||0);
+ if(d.own=='熾霞'&&d.ls&&actC(S,p,'SD01-005'))n+=3;
+ if(d.own=='ツバキ'&&d.col==RED&&actC(S,p,'BP01-001',1))n++;
+ if(d.own=='アンコ'&&d.col==RED&&actC(S,p,'BP01-011'))n++;
+ if(d.own=='アンコ'&&d.tags.includes('基本攻撃')&&actC(S,p,'BP01-015',1)){const f=firstUsed(S,p,x=>D(S,x).own=='アンコ'&&has(S,x,'基本攻撃'));if(f===u||f===undefined)n+=2}
+ if(d.id=='BP01-055'&&S.p[p].life>S.p[1-p].life)n++;
+ return Math.max(0,n+echo(S,p,u))}
+const spd=(S,u)=>{const m=S.mod[u];return m&&m.spd!==undefined?m.spd:D(S,u).spd};
+const mod=(S,u,k,v)=>{const m=S.mod[u]=Object.assign({},S.mod[u]);if(k=='dmg')m.dmg=(m.dmg||0)+v;else m[k]=v};
+function costOf(S,p,u){const d=D(S,u);let n=d.cost;if(d.col==RED)n+=S.t.red[p];if(d.id=='BP01-062'&&S.adv[p])n--;return Math.max(0,n)}
+function usable(S,p,u,combo){const d=D(S,u);if(combo&&d.col!=RED)return false;if(d.ls&&lead(S,p)!=d.own)return false;if(costOf(S,p,u)>S.p[p].res.length)return false;
+ if(d.tags.includes('音骸')&&S.p[p].act.some(x=>has(S,x,'音骸')))return false;return true}
+/* ---- 切換、升級 ---- */
+function sw(S,p,s){if(S.t.noSw[p]){L(S,p,'本回合不能切換領隊');return[]}
+ const P=S.p[p],a=P.ch[0];P.ch[0]=P.ch[s];P.ch[s]=a;const n=[cname(S,p,0),cname(S,p,s)];L(S,p,'領隊從 '+NAME(S.c[top(P.ch[s])])+' 換成 '+NAME(S.c[top(P.ch[0])]));
+ [0,s].forEach(i=>P.ch[i].forEach(u=>{const f=CH[S.c[u]];if(f&&f.sw)push(S,p,u,f.sw,{})}));return n}
+function* askSw(S,p,why,opt,src){if(S.t.noSw[p]){L(S,p,'本回合不能切換領隊');return[]}
+ const s=yield{k:'back',p,opts:[1,2],opt:!!opt,src,title:why||'要把誰換成領隊？'};return s?sw(S,p,s):[]}
+function lvOpts(S,p,o={}){const P=S.p[p],r=[];P.ch.forEach((st,s)=>{const t=D(S,top(st));if(o.name&&t.name!=o.name||st.length>=5)return;
+ P.cd.forEach(u=>{const d=D(S,u);if(d.name!=t.name)return;if(o.any2?d.lv!=2:(d.lv!=t.lv&&d.lv!=t.lv+1))return;if(o.rule&&(d.lv>P.hand.length||d.id=='BP01-011'))return;r.push({s,u})})});return r}
+function doLv(S,p,s,u){const P=S.p[p],st=P.ch[s];rm(P.cd,u);const prev=st.slice();st.push(u);S.ent[u]=S.turn;L(S,p,NAME(S.c[u])+' 升到 Lv'+D(S,u).lv+'（'+S.c[u]+'）');
+ const f=CH[S.c[u]];if(f&&f.enter)push(S,p,u,f.enter,{});
+ (S.opt.under?prev:prev.slice(-1)).forEach(x=>{const g=CH[S.c[x]];if(g&&g.up)push(S,p,x,g.up,{s})})}
+function* askLv(S,p,o,title){const op=lvOpts(S,p,o);if(!op.length)return;let i=0;if(op.length>1)i=yield{k:'lv',p,opts:op,title:title||'升級哪一張？'};const x=op[i]||op[0];doLv(S,p,x.s,x.u)}
+function* pick(S,p,from,min,max,why,title,src){max=Math.min(max,from.length);min=Math.min(min,max);if(!max)return[];if(min==from.length)return from.slice();
+ const a=yield{k:'pick',p,from:from.slice(),min,max,why,title,src};const r=[...new Set(a||[])].filter(u=>from.includes(u)).slice(0,max);for(const u of from){if(r.length>=min)break;if(!r.includes(u))r.push(u)}return r}
+function* pay(S,p,n,u){if(!n)return;const P=S.p[p],a=yield* pick(S,p,P.res,n,n,'pay','付 '+n+' 協奏（'+(u===undefined?'效果':NAME(S.c[u]))+'）',u);a.forEach(x=>{rm(P.res,x);P.trash.push(x)});L(S,p,'付出協奏：'+a.map(x=>nm(S,x)).join('、'))}
+/* ---- 效果小工具 ---- */
+const run=f=>({run:function*(S,p,u,ev){f(S,p,u,ev)}});
+const win=(S,p,u,ev)=>ev.r=='win',lose=(S,p,u,ev)=>ev.r=='lose';
+const fx=(iff,f,x)=>Object.assign({if:iff},typeof f=='function'&&f.constructor.name=='GeneratorFunction'?{run:f}:run(f),x);
+const chase=(S,p,n)=>{S.t.combo[p]+=n;L(S,p,'追擊 +'+n)};
+const recover=(flt,title,n=1,must)=>function*(S,p,u){const a=S.p[p].trash.filter(x=>flt(S,x));const r=yield* pick(S,p,a,must?n:0,n,'recover',title||'從棄牌區拿回 1 張',u);r.forEach(x=>fromTrash(S,p,x))};
+const isR=(S,x)=>D(S,x).col==RED;
+const leadOf=n=>(S,p)=>lead(S,p)==n;
+/* ---- 角色卡 ---- */
+const beaten=(mine,theirs)=>({judge:fx((S,p,u,ev)=>ev.r=='lose'&&ev.cm==mine&&ev.co==theirs,(S,p)=>topHand(S,p,1),{lead:1})});
+CH['SD01-002']=CH['SD02-002']=beaten(GRN,RED);
+CH['SD01-004']=CH['SD02-004']=beaten(BLU,GRN);
+CH['SD01-006']=CH['SD02-006']=CH['BP01-004']=beaten(RED,BLU);
+CH['SD01-001']={start:fx((S,p,u,ev)=>ev.own,(S,p)=>draw(S,p,1))};
+const clashCol=(c,f)=>({clash:fx((S,p,u,ev)=>ev.cm==c,f,{lead:1})});
+CH['BP01-018']=CH['BP01-021']=clashCol(GRN,(S,p)=>topHand(S,p,2));
+CH['BP01-024']=CH['BP01-033']=clashCol(BLU,(S,p)=>topRes(S,p,1));
+CH['BP01-027']=CH['BP01-030']=clashCol(RED,(S,p,u)=>hit(S,p,u,1));
+CH['SD01-003']={clash:fx((S,p,u,ev)=>ev.co==RED,function*(S,p,u){const o=1-p;if(S.p[o].res.length&&(yield{k:'yn',p:o,why:'tax',title:'要付 1 協奏嗎？不付會受到 3 點傷害。',src:u}))yield* pay(S,o,1);else hit(S,p,u,3)},{lead:1})};
+CH['SD02-001']={end:fx(null,(S,p)=>draw(S,p,1),{lead:1})};
+CH['SD02-003']={end:fx(null,(S,p)=>topRes(S,p,1),{lead:1})};
+CH['BP01-001']=CH['BP01-002']={up:run((S,p,u)=>{for(const st of S.p[p].ch)if(rm(st,u)){S.p[p].cd.push(u);L(S,p,NAME(S.c[u])+'（'+S.c[u]+'）回到角色牌組')}})};
+const both=x=>({enter:{run:x},up:{run:x}});
+CH['BP01-003']=both(recover((S,x)=>has(S,x,'通常攻撃'),'從棄牌區拿回 1 張普攻'));
+CH['BP01-005']={judge:fx(win,recover((S,x)=>has(S,x,'通常攻撃'),'從棄牌區拿回 1 張普攻'),{lead:1})};
+CH['BP01-007']={bstart:fx((S,p,u,ev)=>ev.own&&S.p[p].hand.length<=4,(S,p)=>draw(S,p,5-S.p[p].hand.length),{lead:1})};
+CH['BP01-008']={sw:{run:function*(S,p,u){draw(S,p,1);discard(S,p,yield* pick(S,p,S.p[p].hand,1,1,'discard','棄 1 張手牌',u))}}};
+CH['BP01-009']=both(recover((S,x)=>has(S,x,'変奏スキル'),'從棄牌區拿回 1 張變奏技'));
+CH['BP01-010']={clash:fx((S,p,u,ev)=>ev.cm==GRN,(S,p)=>topHand(S,p,1),{lead:1}),judge:fx((S,p,u,ev)=>ev.r=='win'&&ev.cm==GRN,(S,p)=>heal(S,p,1),{lead:1})};
+CH['BP01-011']={end:fx((S,p,u,ev)=>ev.own&&S.ent[u]!=S.turn,CH['BP01-001'].up.run)};
+CH['BP01-012']={end:fx((S,p)=>S.t.hurt[1-p],recover((S,x)=>D(S,x).own=='アンコ','從棄牌區拿回 1 張安可的卡'),{lead:1})};
+CH['BP01-013']=both(recover((S,x)=>D(S,x).own=='アンコ'&&isR(S,x),'從棄牌區拿回 1 張安可的紅色卡'));
+CH['BP01-016']={judge:fx((S,p,u,ev)=>ev.r=='win'&&ev.cm==GRN&&ev.co==BLU&&S.p[p].hand.length<=7,(S,p)=>draw(S,p,8-S.p[p].hand.length),{lead:1})};
+CH['BP01-017']=CH['BP01-020']=both(function*(S,p){topHand(S,p,1)});
+CH['BP01-019']={judge:fx((S,p,u,ev)=>ev.r=='win'&&ev.cm==GRN,(S,p)=>chase(S,p,3),{lead:1})};
+CH['BP01-022']={end:fx((S,p,u,ev)=>ev.own&&S.p[p].hand.length&&lead(S,p)!='秧秧'&&!S.t.noSw[p],function*(S,p,u){const a=yield* pick(S,p,S.p[p].hand,0,1,'yang','棄 1 張手牌，把領隊換成秧秧？',u);if(a.length){discard(S,p,a);sw(S,p,idxOf(S,p,'秧秧'))}})};
+CH['BP01-023']=both(function*(S,p){topRes(S,p,1)});
+CH['BP01-025']={bend:fx((S,p)=>S.p[p].act.filter(x=>has(S,x,'基本攻撃')).length>=2,(S,p,u)=>hit(S,p,u,3),{lead:1})};
+CH['BP01-026']=both(recover((S,x)=>has(S,x,'基本攻撃'),'從棄牌區拿回 1 張常態攻擊'));
+CH['BP01-028']={judge:fx((S,p,u,ev)=>ev.r=='win'&&S.tp==p,function*(S,p,u){if(!(yield{k:'yn',p,why:'jin5',title:'公開牌庫頂 5 張，拿走今汐的卡，其餘進棄牌區？',src:u}))return;const P=S.p[p];for(let i=0;i<5&&P.deck.length;i++){const x=P.deck.pop();if(D(S,x).own=='今汐'){toHand(S,p,x,1);L(S,p,'公開 '+nm(S,x)+'，加入手牌')}else{P.trash.push(x);L(S,p,'公開 '+nm(S,x)+'，進棄牌區')}}},{lead:1})};
+CH['BP01-029']={judge:fx((S,p,u,ev)=>ev.r=='win'&&ev.cm==RED,(S,p,u)=>hit(S,p,u,2),{lead:1})};
+CH['BP01-031']={judge:fx((S,p,u,ev)=>ev.r=='win'&&ev.cm==BLU,function*(S,p){if(!S.t.noSw[p])yield* askSw(S,p,'要切換領隊嗎？（不換也有追擊 3）',1);chase(S,p,3)},{lead:1})};
+CH['BP01-032']=both(function*(S,p,u){const a=yield* pick(S,p,S.p[p].trash,0,1,'trashRes','從棄牌區放 1 張到協奏區',u);a.forEach(x=>{rm(S.p[p].trash,x);S.p[p].res.push(x);L(S,p,'棄牌區的 '+nm(S,x)+' 放進協奏區')})});
+/* ---- 行動卡 ---- */
+const J=(f,x)=>({judge:fx(win,f,x)});
+AC['SD01-009']=AC['SD02-009']=null;
+const henso=(name,f,ledOnly)=>({combo:{run:function*(S,p,u){const n=yield* askSw(S,p,'要把誰換成領隊？',0,u);if(ledOnly?n[0]==name:n.includes(name)){const r=f(S,p,u);if(r&&r.next)yield* r}}}});
+AC['SD01-009']=henso('熾霞',(S,p,u)=>mod(S,u,'dmg',2));
+AC['SD02-009']=henso('今汐',(S,p,u)=>mod(S,u,'dmg',2));
+AC['SD01-014']=henso('秧秧',(S,p)=>topRes(S,p,1));
+AC['SD02-014']=henso('散華',(S,p)=>topRes(S,p,1));
+AC['SD01-019']=henso('漂泊者（女）',(S,p)=>draw(S,p,1));
+AC['SD02-019']=henso('漂泊者（男）',(S,p)=>draw(S,p,1));
+AC['BP01-046']=henso('ツバキ',(S,p)=>askLv(S,p,{name:'ツバキ'},'椿要疊上哪一張？'),1);
+AC['BP01-054']=henso('ショアキーパー',(S,p)=>heal(S,p,1));
+AC['BP01-063']=henso('アンコ',(S,p,u)=>recover((S,x)=>D(S,x).own=='アンコ'&&isR(S,x)&&!has(S,x,'変奏スキル'),'拿回 1 張安可的紅色卡',1,1)(S,p,u));
+AC['SD01-010']={judge:fx((S,p,u,ev)=>ev.r=='lose'&&ev.co==BLU,(S,p,u)=>{if(rm(S.p[p].act,u)){delete S.mod[u];toHand(S,p,u,1);L(S,p,nm(S,u)+' 回到手牌')}})};
+AC['SD01-013']=AC['SD02-013']=J((S,p)=>chase(S,p,2));
+AC['SD01-015']=J((S,p)=>{draw(S,p,1);chase(S,p,1)});
+AC['SD01-016']=J((S,p)=>{S.nx.red[1-p]++;L(S,p,'下回合對方的紅色卡費用 +1')});
+AC['SD01-018']=AC['SD02-018']=J(function*(S,p,u){draw(S,p,1);discard(S,p,yield* pick(S,p,S.p[p].hand,1,1,'discard','棄 1 張手牌',u))});
+AC['SD01-020']=AC['SD02-020']=J(function*(S,p){draw(S,p,1);const o=S.p[1-p];o.kn=o.hand.slice();if(o.hand.length){L(S,p,'看了對方手牌');yield{k:'look',p,from:o.hand.slice(),title:'對手的手牌'}}});
+AC['SD01-021']=AC['SD02-021']=J((S,p)=>{draw(S,p,1);chase(S,p,2)});
+AC['SD01-023']=J((S,p)=>heal(S,p,5));
+AC['SD02-010']={clash:run((S,p)=>{S.t.noSw[p]=1;L(S,p,'本回合不能切換領隊')}),judge:fx(win,(S,p)=>{draw(S,p,3);chase(S,p,8)})};
+AC['SD02-011']={combo:run((S,p,u)=>{if(S.p[p].act.length>=3)mod(S,u,'dmg',3)})};
+AC['SD02-015']=J((S,p)=>topRes(S,p,2));
+AC['SD02-016']=J((S,p)=>{S.nx.noCo[1-p]=1;L(S,p,'下回合對方不能連擊')});
+AC['BP01-047']=AC['BP01-051']=AC['BP01-066']=AC['BP01-068']=AC['BP01-075']=J((S,p)=>draw(S,p,1));
+AC['BP01-048']={clash:{run:function*(S,p){yield* askLv(S,p,{name:'ツバキ'},'椿要疊上哪一張？')}}};
+AC['BP01-050']={combo:run((S,p,u)=>{if(S.p[p].act.filter(x=>has(S,x,'通常攻撃')).length>=2)mod(S,u,'dmg',1)})};
+AC['BP01-053']=J((S,p)=>heal(S,p,1));
+AC['BP01-056']=J(function*(S,p){yield* askLv(S,p,{name:'ショアキーパー'})});
+AC['BP01-057']={clash:run((S,p)=>{S.t.henso[p]=2}),judge:fx(win,(S,p)=>{heal(S,p,1);chase(S,p,8)})};
+const noCo=(S,p)=>{S.t.noCo[p]=1;L(S,p,'本回合不能連擊')};
+AC['BP01-058']={judge:[fx(win,(S,p)=>draw(S,p,2)),fx((S,p,u,ev)=>ev.r=='lose'&&lead(S,p)=='ショアキーパー',(S,p)=>noCo(S,1-p),{adv:1})]};
+const setSpd=(n,c)=>({clash:fx(c||null,(S,p,u)=>{mod(S,u,'spd',n);L(S,p,nm(S,u)+' 速度變成 '+n)},{adv:1})});
+AC['BP01-059']=setSpd(10,leadOf('アンコ'));
+AC['TP01-001']=Object.assign(setSpd(14),{judge:fx(win,recover((S,x)=>D(S,x).own=='ショアキーパー'&&D(S,x).name!='演繹','拿回 1 張守岸人的卡',1,1))});
+AC['TP01-003']=setSpd(20,(S,p,u,ev)=>lead(S,p)=='アンコ'&&ev.ou!==null&&spd(S,ev.ou)>=11);
+AC['BP01-060']={dealt:fx(leadOf('アンコ'),(S,p)=>draw(S,p,1))};
+AC['BP01-061']={clash:run(noCo),combo:run(noCo)};
+AC['BP01-062']={clash:{run:function*(S,p){yield* askLv(S,p,{name:'アンコ',any2:1},'安可要疊上哪一張 Lv2？');const i=idxOf(S,p,'アンコ');if(i>0)sw(S,p,i)}}};
+AC['BP01-065']=AC['BP01-067']={combo:{run:function*(S,p,u){const a=yield* pick(S,p,S.p[p].hand,0,1,'plus1','棄 1 張手牌，這張卡傷害 +1？',u);if(a.length){discard(S,p,a);mod(S,u,'dmg',1)}}}};
+AC['BP01-069']={judge:fx(win,(S,p)=>chase(S,p,1)),bend:fx((S,p,u)=>lead(S,p)=='秧秧'&&S.p[p].res.length>0,function*(S,p,u){if(!S.p[p].res.length||!S.p[p].act.includes(u))return;if(yield{k:'yn',p,why:'back69',title:'付 1 協奏，把釋羽·閃避拿回手牌？',src:u}){yield* pay(S,p,1);rm(S.p[p].act,u);toHand(S,p,u,1);L(S,p,nm(S,u)+' 回到手牌')}})};
+AC['BP01-070']=J(recover((S,x)=>D(S,x).col==BLU,'拿回 1 張藍色卡',1,1));
+AC['BP01-071']={combo:run((S,p,u)=>{const a=S.t.used[p],i=a.indexOf(u);if(i>0&&has(S,a[i-1],'滞空'))topRes(S,p,1)})};
+AC['BP01-072']={clash:{adv:1,run:recover((S,x)=>has(S,x,'基本攻撃')||has(S,x,'共鳴解放'),'拿回 1 張常態攻擊或共鳴解放',1,1)}};
+AC['BP01-073']=J((S,p)=>{const P=S.p[p],u=P.deck.find(x=>S.c[x]=='SD02-010');if(u!==undefined){rm(P.deck,u);toHand(S,p,u,1);L(S,p,'從牌庫找 '+nm(S,u)+' 加入手牌')}else L(S,p,'牌庫裡沒有乘歲凌霄');shuf(S,P.deck)});
+AC['BP01-074']={clash:run(noCo),combo:[run((S,p,u)=>mod(S,u,'dmg',S.p[p].act.length)),run(noCo)]};
+AC['BP01-076']={clash:fx((S,p)=>lead(S,p)!='散華'&&!S.t.noSw[p],function*(S,p,u){if(yield{k:'yn',p,why:'san',title:'把領隊換成散華？',src:u}){const i=idxOf(S,p,'散華');if(i>0)sw(S,p,i)}}),judge:fx((S,p,u,ev)=>ev.r=='win'&&lead(S,p)=='散華',function*(S,p){yield* askLv(S,p,{name:'散華'})})};
+AC['BP01-077']=J(function*(S,p){if(S.p[p].res.some(x=>D(S,x).own=='散華')&&!S.t.noSw[p])yield* askSw(S,p,'要切換領隊嗎？',1)});
+AC['BP01-035']={dealt:{adv:1,run:function*(S,p){const o=1-p,H=S.p[o].hand;for(let n=Math.floor(H.length/4);n>0;n--)discard(S,o,[H[Math.floor(rnd(S)*H.length)]])}}};
+AC['BP01-037']={dealt:{adv:1,run:function*(S,p,u){const O=S.p[1-p];(yield* pick(S,p,O.res,1,1,'oppRes','把對手協奏區的 1 張送進棄牌區',u)).forEach(x=>{rm(O.res,x);O.trash.push(x);L(S,1-p,'協奏區的 '+nm(S,x)+' 被送進棄牌區')})}}};
+AC['BP01-039']={dealt:{adv:1,run:function*(S,p){const o=1-p,H=S.p[o].hand;if(H.length){const x=H[Math.floor(rnd(S)*H.length)];offHand(S,o,x);S.p[o].deck.unshift(x);L(S,o,'1 張手牌被放到牌庫底')}}}};
+AC['BP01-041']={dealt:{adv:1,run:function*(S,p){const O=S.p[1-p];for(let i=0;i<3&&O.deck.length;i++){const x=O.deck.pop();O.trash.push(x);L(S,1-p,'牌庫頂 '+nm(S,x)+' 進棄牌區')}}}};
+AC['BP01-043']={dealt:{adv:1,run:function*(S,p,u){const O=S.p[1-p];(yield* pick(S,p,O.trash,0,2,'oppTrash','把對手棄牌區最多 2 張放到牌庫底',u)).forEach(x=>{rm(O.trash,x);O.deck.unshift(x);L(S,1-p,'棄牌區的 '+nm(S,x)+' 被放到牌庫底')})}}};
+AC['TP01-002']={bend:fx((S,p,u)=>S.p[p].trash.some(x=>S.c[x]=='BP01-050'),recover((S,x)=>S.c[x]=='BP01-050','拿回 1 張蔓舞'))};
+const drug=f=>({judge:[fx(win,f),fx(lose,f,{adv:1})]});
+AC['TP01-004']=drug(function*(S,p){yield* askLv(S,p,{},'升級 1 張角色')});
+AC['TP01-005']=drug((S,p)=>topRes(S,p,2));
+const show=function*(S,ms){if(S.log&&S.opt.show&&!S.over)yield{k:'show',p:-1,ms}};
+/* ---- 回合流程 ---- */
+function judge(S){const t=S.tp,o=1-t,a=S.b[t],b=S.b[o];if(a===null&&b===null)return -1;if(a===null)return o;if(b===null)return t;
+ const x=D(S,a).col,y=D(S,b).col;if(x!=y)return(x==RED&&y==GRN)||(x==GRN&&y==BLU)||(x==BLU&&y==RED)?t:o;
+ if(x==BLU)return -1;return spd(S,b)>spd(S,a)?o:t}
+function mainActs(S){const p=S.tp,P=S.p[p],r=[],d=S.t.done;if(!d.sw&&!S.t.noSw[p])r.push({a:'sw',s:1},{a:'sw',s:2});if(!d.lv)lvOpts(S,p,{rule:1}).forEach(x=>r.push({a:'lv',s:x.s,u:x.u}));if(!d.ch)P.hand.forEach(u=>r.push({a:'ch',u}));r.push({a:'fight'},{a:'skip'});return r}
+function* use(S,p,u){offHand(S,p,u);S.p[p].act.push(u);S.t.used[p].push(u)}
+const STEP={
+*lead0(S){yield* STEP._lead(S,S.tp);S.step='lead1'},
+*lead1(S){yield* STEP._lead(S,1-S.tp);S.p.forEach((P,p)=>{for(let i=0;i<5;i++)P.hand.push(P.deck.pop())});S.step='mull0'},
+*_lead(S,p){const i=yield{k:'lead',p,opts:[0,1,2],title:'選起始領隊'};if(i>0){const c=S.p[p].ch;[c[0],c[i]]=[c[i],c[0]]}},
+*mull0(S){yield* STEP._mull(S,S.tp);S.step='mull1'},
+*mull1(S){yield* STEP._mull(S,1-S.tp);S.step='start';[S.tp,1-S.tp].forEach(p=>L(S,p,(p==S.tp?'先攻':'後攻')+'，起始領隊 '+NAME(S.c[S.p[p].ch[0][0]])))},
+*_mull(S,p){const P=S.p[p],a=yield* pick(S,p,P.hand,0,5,'mull','選要換掉的手牌（可以不選）');a.forEach(u=>{rm(P.hand,u);P.deck.unshift(u)});for(let i=0;i<a.length;i++)P.hand.push(P.deck.pop());if(a.length)shuf(S,P.deck);L(S,p,'換了 '+a.length+' 張手牌')},
+*start(S){L(S,S.tp,'── 第 '+S.turn+' 回合 ──');emitC(S,'start',p=>({own:p==S.tp}));yield* settle(S);S.step='draw'},
+*draw(S){draw(S,S.tp,S.turn==1?1:2);yield* settle(S);S.step='main'},
+*main(S){const p=S.tp,acts=mainActs(S),x=yield{k:'main',p,opts:acts};const d=S.t.done;
+ if(x.a=='sw'){d.sw=1;sw(S,p,x.s);yield* settle(S)}
+ else if(x.a=='lv'){d.lv=1;const n=D(S,x.u).lv;const c=yield* pick(S,p,S.p[p].hand,n,n,'discard','升級要棄 '+n+' 張手牌');discard(S,p,c);doLv(S,p,x.s,x.u);yield* settle(S)}
+ else if(x.a=='ch'){d.ch=1;offHand(S,p,x.u);S.p[p].res.push(x.u);L(S,p,'充能 '+nm(S,x.u))}
+ else if(x.a=='fight'){S.t.fought=1;emitC(S,'bstart',q=>({own:q==p}));yield* settle(S);S.b=[null,null];S.step='clashA'}
+ else{L(S,p,'跳過對抗');S.step='end'}},
+*clashA(S){const p=S.tp,o=S.p[p].hand.filter(u=>usable(S,p,u));if(o.length){let u=yield{k:'clash',p,opts:o,must:1};if(!o.includes(u))u=o[0];S.b[p]=u}else{S.p[p].kn=S.p[p].hand.slice();L(S,p,'沒有能用的牌，公開手牌')}S.step='clashB'},
+*clashB(S){const p=1-S.tp,o=S.p[p].hand.filter(u=>usable(S,p,u));if(o.length){const u=yield{k:'clash',p,opts:o,must:0};S.b[p]=o.includes(u)?u:null}else S.b[p]=null;S.step='reveal'},
+*reveal(S){const t=S.tp;for(const p of[t,1-t])if(S.b[p]!==null)yield* use(S,p,S.b[p]);
+ for(const p of[t,1-t]){const u=S.b[p];if(u!==null){const c=costOf(S,p,u);L(S,p,'對抗：'+nm(S,u)+'（'+({赤:'紅',緑:'綠',青:'藍'})[D(S,u).col]+'）');yield* pay(S,p,c,u)}else L(S,p,'沒有出牌')}
+ yield* show(S,1100);
+ const ev=p=>{const u=S.b[p],o=S.b[1-p];return{u,ou:o,cm:u===null?'':D(S,u).col,co:o===null?'':D(S,o).col}};
+ emitC(S,'clash',ev);for(const p of[t,1-t])if(S.b[p]!==null)emitA(S,p,S.b[p],'clash',ev(p));yield* settle(S);if(S.over)return;
+ const w=judge(S);S.t.win=w;L(S,w<0?t:w,w<0?'對抗平手':'對抗獲勝');
+ const ej=p=>Object.assign(ev(p),{r:w<0?'draw':w==p?'win':'lose'});
+ emitC(S,'judge',ej);for(const p of[t,1-t]){const u=S.b[p];if(u===null)continue;emitA(S,p,u,'judge',ej(p));
+  if(D(S,u).own=='アンコ'&&(has(S,u,'重撃')||has(S,u,'共鳴回路'))&&actC(S,p,'BP01-014',1)&&w==1-p&&ev(p).co==RED)S.q.push({p,u,fx:run((S,p,u)=>{S.t.delay.push([p,u]);L(S,p,'對抗階段結束時，'+nm(S,u)+' 會造成傷害')})})}
+ yield* settle(S);if(S.over)return;
+ if(w>=0&&S.b[w]!==null){hit(S,w,S.b[w],cardDmg(S,w,S.b[w]),1);if(D(S,S.b[w]).col==RED)S.t.combo[w]+=99;yield* settle(S)}
+ yield* show(S,900);S.step=w<0?'bend':'combo'},
+*combo(S){const p=S.t.win;const o=S.t.noCo[p]||S.t.combo[p]<=0?[]:S.p[p].hand.filter(u=>usable(S,p,u,1));if(!o.length){S.step='bend';return}
+ const u=yield{k:'combo',p,opts:o,left:S.t.combo[p]};if(!o.includes(u)){S.step='bend';return}
+ S.t.combo[p]--;const c=costOf(S,p,u);yield* use(S,p,u);L(S,p,'連擊：'+nm(S,u));yield* pay(S,p,c,u);
+ emitA(S,p,u,'combo',{});if(actC(S,p,'SD02-005',1))S.q.push({p,u,fx:run((S,p,u)=>mod(S,u,'dmg',1))});
+ if(has(S,u,'変奏スキル')&&S.t.henso[p]>0){S.t.henso[p]--;S.q.push({p,u,fx:run((S,p)=>draw(S,p,1))})}
+ yield* settle(S);if(S.over)return;hit(S,p,u,cardDmg(S,p,u),1);yield* settle(S);yield* show(S,650)},
+*bend(S){emitC(S,'bend',()=>({}));for(const p of[S.tp,1-S.tp])S.p[p].act.forEach(u=>emitA(S,p,u,'bend',{}));S.t.delay.forEach(([p,u])=>S.q.push({p,u,fx:run((S,p,u)=>hit(S,p,u,cardDmg(S,p,u),1))}));yield* settle(S);S.step='end'},
+*end(S){emitC(S,'end',p=>({own:p==S.tp}));yield* settle(S);if(S.over)return;S.p.forEach(P=>{P.trash.push(...P.act);P.act=[]});S.mod={};yield* settle(S);S.step='over8'},
+*over8(S){const p=S.tp,n=S.p[p].hand.length-8;if(n>0)discard(S,p,yield* pick(S,p,S.p[p].hand,n,n,'discard','手牌上限 8 張，棄 '+n+' 張'));
+ const t=S.t;S.adv=[0,1].map(q=>t.win==q||(q!=S.tp&&!t.fought)?1:0);S.t=nT();S.t.red=S.nx.red;S.t.noCo=S.nx.noCo;S.nx={red:[0,0],noCo:[0,0]};S.b=[null,null];S.tp=1-S.tp;S.turn++;S.step='start'}
+};
+function* run_(S){while(!S.over){yield* STEP[S.step](S);if(S.turn>400){S.over={w:-1,why:'回合過多'}}}}
+function clone(S){const cp=a=>a.slice();return{c:cp(S.c),p:S.p.map(P=>({life:P.life,hand:cp(P.hand),deck:cp(P.deck),res:cp(P.res),trash:cp(P.trash),act:cp(P.act),cd:cp(P.cd),ch:P.ch.map(cp),kn:cp(P.kn)})),turn:S.turn,tp:S.tp,step:S.step,
+ t:{combo:cp(S.t.combo),noSw:cp(S.t.noSw),noCo:cp(S.t.noCo),red:cp(S.t.red),henso:cp(S.t.henso),used:S.t.used.map(cp),nd:cp(S.t.nd),hurt:cp(S.t.hurt),h6:{...S.t.h6},win:S.t.win,fought:S.t.fought,done:{...S.t.done},delay:cp(S.t.delay)},
+ nx:{red:cp(S.nx.red),noCo:cp(S.nx.noCo)},b:cp(S.b),mod:{...S.mod},ent:{...S.ent},adv:cp(S.adv),q:[],over:S.over,r:S.r,opt:S.opt,log:null}}
+return{RED,GRN,BLU,DB,load,D,has,rnd,shuf,rm,newGame,top,cname,lead,idxOf,actC,cardDmg,costOf,usable,lvOpts,mainActs,run:run_,clone,CH,AC,STEP,judge,spd,echo,SETS,check,setName:f=>NAME=f}})();
+
+/* ===== AI：只用公開資訊；未知的手牌與牌庫用抽樣補上 ===== */
+const AI=(()=>{
+const {RED,GRN,BLU,DB,D,has}=E;
+const CV={'SD01-001':4.2,'SD02-001':3,'SD02-003':2.6,'SD01-003':3,'SD01-005':2.6,'SD02-005':2.4,'BP01-001':2.6,'BP01-002':2.4,'BP01-003':1.5,'BP01-006':2,'BP01-007':2.4,'BP01-012':2.4,'BP01-011':2.6,'BP01-016':1.5,'BP01-019':2.4,'BP01-022':2,'BP01-025':2.4,'BP01-028':2.6,'BP01-029':2,'BP01-031':2.6,'BP01-017':1.4,'BP01-020':1.4,'BP01-023':1.3,'BP01-013':1.4,'BP01-026':1.3,'BP01-032':1.3,'BP01-009':1.2,'BP01-008':1.2,'BP01-014':1.3};
+const LV={'BP01-018':1.2,'BP01-021':1.2,'BP01-010':.9,'BP01-024':.6,'BP01-033':.7,'BP01-027':.6,'BP01-030':.6,'BP01-005':.5,'BP01-015':.7,'SD01-003':1.8,'BP01-002':1.2,'BP01-001':-.3,'SD02-001':2,'SD02-003':1.4,'BP01-007':1.2,'BP01-012':1,'BP01-019':1,'BP01-025':.8,'BP01-028':1,'BP01-029':.8,'BP01-031':1,'BP01-016':.5};
+const cv=id=>CV[id]||[0,.9,1.8][DB[id].lv];
+const leadS=(S,p,s)=>S.p[p].ch[s].reduce((a,u)=>a+(LV[S.c[u]]||0),0);
+/* 一張手牌的價值 */
+function worth(S,p,u){const d=D(S,u);let w;
+ if(d.col==BLU)w=2.2+d.dmg*.3+(/追撃2/.test(d.text)?.6:/追撃1/.test(d.text)?.4:0);
+ else if(d.col==GRN)w=1.7+(/追撃/.test(d.text)?.7:0)+(d.id=='SD02-010'?1.5:0)+(d.id=='BP01-057'?1:0);
+ else{w=.7+d.dmg*.38-d.cost*.15;if(d.spd>=11)w+=.9;if(d.spd>=16)w+=.4;if(d.tags.includes('変奏スキル'))w=1.2;if(d.id=='BP01-046')w=1.7;if(d.own=='熾霞'&&d.ls&&E.actC(S,p,'SD01-005'))w+=1}
+ const dup=S.p[p].hand.filter(x=>S.c[x]==S.c[u]).length;if(dup>1)w-=.25*(dup-1);return w}
+const resKeep=(S,p,u)=>{const e=E.SETS[S.c[u]],t=['山を轟かせる崩火','夜にこびり付く白霜','谷を突き抜ける長風','二度と輝かない沈日','闇を取り払う浮星'].find(x=>has(S,u,x));if(!t)return D(S,u).own=='散華'&&E.actC(S,p,'BP01-033')?.6:0;
+ const same=S.p[p].res.filter(x=>has(S,x,t)),kinds=new Set(same.map(x=>S.c[x])).size;return kinds>1?(e?3:same.filter(x=>S.c[x]==S.c[u]).length>1?.4:3.5):1};
+const sortBy=(a,f)=>a.map(x=>[f(x),x]).sort((x,y)=>x[0]-y[0]).map(x=>x[1]);
+/* 小選擇的預設答案 */
+function H(q,S){const p=q.p,P=S.p[p],W=u=>worth(S,p,u);
+ switch(q.k){
+ case'pick':{const lo=sortBy(q.from,W),hi=lo.slice().reverse();switch(q.why){
+  case'pay':return sortBy(q.from,u=>resKeep(S,p,u)).slice(0,q.max);
+  case'mull':{const keep=[],cnt={};hi.forEach(u=>{const d=D(S,u),c=d.col;cnt[c]=cnt[c]||0;if(cnt[c]<(c==RED?2:2)&&!(d.cost>=2&&cnt.big)){cnt[c]++;if(d.cost>=2)cnt.big=1;keep.push(u)}});return q.from.filter(u=>!keep.includes(u))}
+  case'recover':return hi.slice(0,q.max);
+  case'trashRes':{const s=q.from.filter(u=>D(S,u).tags.includes('音骸'));return [s[0]!==undefined?s[0]:lo[0]]}
+  case'yang':return P.hand.length>=3&&leadS(S,p,E.idxOf(S,p,'秧秧'))>leadS(S,p,0)+.3?[lo[0]]:[];
+  case'plus1':return P.hand.length>=3&&W(lo[0])<1.4||S.p[1-p].life<=3?[lo[0]]:[];
+  case'oppRes':return sortBy(q.from,u=>-resKeep(S,1-p,u)).slice(0,1);
+  case'oppTrash':return q.from.slice().sort((a,b)=>worth(S,1-p,b)-worth(S,1-p,a)).slice(0,q.max);
+  case'discard':return lo.slice(0,q.max);default:return lo.slice(0,q.min)}}
+ case'yn':if(q.why=='tax')return P.life<=3||P.res.length>0;if(q.why=='jin5')return P.deck.length>4;if(q.why=='san')return true;if(q.why=='back69')return P.res.length>=2||P.hand.every(u=>D(S,u).col!=BLU);return true;
+ case'back':{const o=q.opts.slice();if(q.src!==undefined&&E.lead(S,p)!=D(S,q.src).own){const i=E.idxOf(S,p,D(S,q.src).own);if(i>0)return i}
+  o.sort((a,b)=>leadS(S,p,b)-leadS(S,p,a));return q.opt&&leadS(S,p,o[0])<=leadS(S,p,0)?0:o[0]}
+ case'lv':{let b=0,v=-9;q.opts.forEach((x,i)=>{const c=cv(S.c[x.u])+(S.ent[x.u]?0:.1);if(c>v){v=c;b=i}});return b}
+ case'lead':{let b=0,v=-9;P.ch.forEach((st,i)=>{const x=LV[S.c[st[0]]]||0;if(x>v){v=x;b=i}});return b}
+ case'combo':return quick(S,q);
+ case'main':return{a:'skip'};case'clash':return q.opts[0];default:return 0}}
+/* 模擬用的快速連擊：變奏技 → 便宜的 → 大招 */
+function quick(S,q){const p=q.p,o=S.p[1-p],P=S.p[p];let best=null,bv=0;
+ const reach=o.life<=q.opts.reduce((a,u)=>a+E.cardDmg(S,p,u),0);
+ for(const u of q.opts){const d=D(S,u);let g=E.cardDmg(S,p,u),c=E.costOf(S,p,u),extra=0,ord=0;const h=d.tags.includes('変奏スキル');
+  if(h){const own=E.lead(S,p)==d.own,back=E.idxOf(S,p,d.own)>0;if(d.id=='BP01-046'?back:(own||back)){extra=1;if(d.id=='SD01-009'||d.id=='SD02-009')g+=2;if(d.id=='BP01-046')extra=1.6;if(S.t.henso[p])extra+=1}ord=3}
+  if(d.id=='BP01-050'&&P.act.some(x=>has(S,x,'通常攻撃')))g++;if(d.id=='BP01-074')g+=P.act.length+1;if(d.id=='SD02-011'&&P.act.length>=2)g+=3;if(E.actC(S,p,'SD02-005',1))g++;
+  if(d.id=='BP01-061'||d.id=='BP01-074')ord=-3;else if(!h)ord=1-c-g*.05;
+  if(d.id=='TP01-002')ord=1.5;
+  let v=g*(o.life<=6?1.5:1.05)+extra-worth(S,p,u)*.62-c*.55;if(reach)v+=3;
+  if(q.left<9)v+=g*.3+extra*.1;else v=v>0?v*.02+10+ord:v;
+  if(v>bv){bv=v;best=u}}return best}
+/* 局面評分 */
+function side(S,p,own){const P=S.p[p],n=P.hand.length,r=P.res.length;let v=P.life-(P.life<7?(7-P.life)*.55:0);
+ v+=Math.min(n,5)*1.15+Math.max(0,Math.min(n,8)-5)*.7;v+=Math.min(r,4)*.75+Math.max(0,Math.min(r,8)-4)*.35;
+ P.ch.forEach((st,i)=>st.forEach(u=>{v+=cv(S.c[u]);if(i==0)v+=(LV[S.c[u]]||0)*.6}));
+ let ec=0;P.res.forEach(u=>{if(E.SETS[S.c[u]]||D(S,u).tags.includes('音骸'))ec+=resKeep(S,p,u)*.25});v+=Math.min(ec,3);
+ if(own){const c={};P.hand.forEach(u=>{c[D(S,u).col]=(c[D(S,u).col]||0)+1;v+=(worth(S,p,u)-1.6)*.3});if(c[BLU])v+=.7;if(c[GRN])v+=.5;if(P.hand.some(u=>D(S,u).spd>=13))v+=.5}
+ v+=S.adv[p]*.3;return v}
+function V(S,me){if(S.over)return S.over.w==me?90:S.over.w<0?0:-90;return side(S,me,1)-side(S,1-me)}
+/* 補上未知資訊 */
+const POOL={};
+function pool(names){const k=names.join();return POOL[k]||(POOL[k]={a:Object.values(DB).filter(d=>!d.isC&&(d.own=='共通'||names.includes(d.own))),c:Object.values(DB).filter(d=>d.isC&&d.lv>0&&names.includes(d.name))})}
+function det(S,me){const T=E.clone(S),o=1-me,O=T.p[o];T.r=(Math.random()*4294967296)>>>0;for(let i=0;i<4;i++)E.rnd(T);E.shuf(T,T.p[me].deck);
+ const names=O.ch.map(st=>D(T,st[0]).name).sort(),pl=pool(names),seen={};[...O.trash,...O.res,...O.act,...O.kn].forEach(u=>{seen[T.c[u]]=(seen[T.c[u]]||0)+1});
+ if(S.step=='clashB'&&S.b[o]!==null&&O.hand.includes(S.b[o])){/* 對手蓋的牌：仍當作未知 */}
+ const bag=[];pl.a.forEach(d=>{const s=seen[d.id]||0,left=3-s;const w=s?1:(d.own=='共通'?.18:.55);for(let i=0;i<left;i++)if(E.rnd(T)<w)bag.push(d.id)});E.shuf(T,bag);
+ const unk=O.hand.filter(u=>!O.kn.includes(u)).concat(O.deck);unk.forEach((u,i)=>{T.c[u]=bag.length?bag[i%bag.length]:T.c[u]});E.shuf(T,O.deck);
+ const cs=O.ch.flat().map(u=>T.c[u]),cb=E.shuf(T,pl.c.map(d=>d.id).filter(x=>!cs.includes(x)));O.cd.forEach((u,i)=>{if(cb[i])T.c[u]=cb[i]});return T}
+/* 從頂層決定點往下跑；script 指定小選擇 */
+const TOP={main:1,clash:1,combo:1};
+function step(S,ans,script,rec){const g=E.run(S);let r=g.next(),first=true,i=0;while(!r.done){const q=r.value;let a;if(TOP[q.k]){if(!first)return q;first=false;a=ans}
+  else{const br=q.k=='back'?(q.opt?[0,...q.opts]:q.opts):q.k=='lv'?q.opts.map((_,j)=>j):null;if(br&&br.length>1){a=script&&i<script.length?script[i]:H(q,S);if(!br.includes(a))a=br[0];if(rec)rec.push({br,a});i++}else a=H(q,S)}
+  r=g.next(a)}return null}
+function play(S,stop){const g=E.run(S);let r=g.next();while(!r.done){if(stop(r.value,S))return;r=g.next(H(r.value,S))}}
+const toNext=(S)=>{const T=S.turn;play(S,(q,s)=>q.k=='main'&&s.turn>T)};
+const fastMain=(q,S)=>{const p=q.p,P=S.p[p],l=q.opts.filter(o=>o.a=='lv');if(l.length&&P.hand.length>=4)return l.reduce((a,b)=>cv(S.c[b.u])/D(S,b.u).lv>cv(S.c[a.u])/D(S,a.u).lv?b:a);const c=q.opts.filter(o=>o.a=='ch');if(c.length&&P.hand.length>=3&&P.res.length<8)return c.reduce((a,b)=>worth(S,p,b.u)<worth(S,p,a.u)?b:a);return{a:'fight'}};
+const fastClash=(q,S)=>{let t=0;const w=q.opts.map(u=>{const d=D(S,u);let x=worth(S,q.p,u);if(d.col==RED&&d.spd<8)x*=.25;t+=x;return x});let r=E.rnd(S)*t;for(let i=0;i<w.length;i++){r-=w[i];if(r<=0)return q.opts[i]}return q.opts[0]};
+let ROLL=0;
+const evalT=(S,me)=>{if(!ROLL||S.over)return V(S,me);const T0=S.turn,g=E.run(S);let r=g.next();while(!r.done){const q=r.value;if(q.k=='main'&&S.turn>=T0+ROLL)break;r=g.next(q.k=='main'?fastMain(q,S):q.k=='clash'?fastClash(q,S):H(q,S))}return V(S,me)};
+const uniq=(S,a)=>{const m={};return a.filter(u=>m[S.c[u]]?0:m[S.c[u]]=1)};
+/* 連擊搜尋 */
+function searchCombo(S0,me,cfg){const memo=new Map();let nodes=0;const t0=Date.now();
+ const stopV=S=>{const T=E.clone(S);step(T,null);if(!T.over)toNext(T);return V(T,me)};
+ function rec(S,dep){const key=[S.p[me].hand.map(u=>S.c[u]).sort(),S.p[me].res.map(u=>S.c[u]).sort(),S.p[me].act.length,S.p[me].ch.map(s=>E.top(s)+'_'+s.length),S.p[1-me].life,S.p[me].life,S.t.combo[me]].join('|');if(memo.has(key))return memo.get(key);
+  const q={k:'combo',p:me,opts:S.t.noCo[me]||S.t.combo[me]<=0?[]:S.p[me].hand.filter(u=>E.usable(S,me,u,1)),left:S.t.combo[me]};
+  let b={v:stopV(S),u:null,s:[]};
+  if(q.opts.length&&dep<9&&nodes<cfg.nodes&&Date.now()-t0<cfg.ms){const todo=uniq(S,q.opts).map(u=>[u,[]]);
+   while(todo.length){const[u,sc]=todo.shift();nodes++;const T=E.clone(S),rc=[];step(T,u,sc,rc);
+    if(sc.length==0&&rc.length){let list=[[]];rc.slice(0,2).forEach(x=>{list=list.flatMap(l=>x.br.map(a=>[...l,a]))});const mine=rc.map(x=>x.a).join();list.forEach(l=>{if(l.join()!=mine.slice(0,l.join().length))todo.unshift([u,l])})}
+    const v=T.over||T.step!='combo'?(T.over?V(T,me):(toNext(T),V(T,me))):rec(T,dep+1).v;if(v>b.v+1e-6)b={v,u,s:rc.map(x=>x.a)}}}
+  memo.set(key,b);return b}
+ const r=rec(S0,0);r.nodes=nodes;return r}
+/* 對抗：抽樣對手手牌，做報酬矩陣後求混合策略 */
+function clashMix(S,me,cfg,K){const tp=S.tp,samples=[];let mine=null;
+ for(let k=0;k<K;k++){const T=det(S,me);T.b=[null,null];
+  let A=uniq(T,T.p[me].hand.filter(u=>E.usable(T,me,u))),B=uniq(T,T.p[1-me].hand.filter(u=>E.usable(T,1-me,u)));
+  if(me!=tp||!A.length)A=A.concat([null]);if(1-me!=tp||!B.length)B=B.concat([null]);if(!mine)mine=A;
+  samples.push(mine.map(a=>B.map(b=>{const X=E.clone(T);X.b[me]=a;X.b[1-me]=b;X.step='reveal';toNext(X);return evalT(X,me)})))}
+ const n=mine.length,cnt=Array(n).fill(0),sum=Array(n).fill(0),x=Array(n).fill(1/n),opp=samples.map(m=>Array(m[0].length).fill(0));const IT=cfg.it||400;
+ for(let t=1;t<=IT;t++){const g=Array(n).fill(0);
+  samples.forEach((m,k)=>{const w=m[0].length;let bj=0,bv=1e9;for(let j=0;j<w;j++){let v=0,un=0;for(let i=0;i<n;i++)v+=x[i]*m[i][j];if(v<bv){bv=v;bj=j}}opp[k][bj]++;
+   for(let i=0;i<n;i++){let avg=0,tot=0;for(let j=0;j<w;j++){avg+=m[i][j]*(opp[k][j]*(1-cfg.rand)/t+cfg.rand/w);}g[i]+=avg/K}});
+  let bi=0;for(let i=1;i<n;i++)if(g[i]>g[bi])bi=i;cnt[bi]++;for(let i=0;i<n;i++)x[i]=(cnt[i]+.001)/(t+.001*n);sum.forEach((_,i)=>sum[i]=g[i])}
+ let v=0;for(let i=0;i<n;i++)v+=x[i]*sum[i];return{opts:mine,x,v,ev:sum}}
+function apply(S,a){step(S,a)}
+/* 行動階段 */
+function planMain(S,me,cfg){const acts=E.mainActs(S),base=det(S,me),cand=[];
+ const lvs=[null,...acts.filter(a=>a.a=='lv')],chs=[null,...uniq(S,acts.filter(a=>a.a=='ch').map(a=>a.u)).map(u=>({a:'ch',u}))],sws=[null,...acts.filter(a=>a.a=='sw')];
+ for(const l of lvs){const A=E.clone(base);if(l)apply(A,l);if(A.over)continue;for(const c of chs){if(c&&!A.p[me].hand.includes(c.u))continue;const B=E.clone(A);if(c)apply(B,c);for(const s of sws){const C=E.clone(B);if(s)apply(C,s);
+  if(C.over)continue;let v=V(C,me);const P=C.p[me];if(!P.hand.some(u=>E.usable(C,me,u)))v-=2;v+=P.hand.filter(u=>D(C,u).spd>=11&&E.usable(C,me,u)).length*.35;
+  if(c)v+=.55-worth(S,me,c.u)*.35+(E.SETS[S.c[c.u]]||D(S,c.u).tags.includes('音骸')?.9:0);cand.push({v,seq:[l,s,c].filter(Boolean),C})}}}
+ cand.sort((a,b)=>b.v-a.v);const pickd=[],sg=new Set();for(const c of cand){const k=[c.C.p[me].hand.map(u=>c.C.c[u]).sort(),E.lead(c.C,me),c.C.p[me].res.length].join();if(sg.has(k))continue;sg.add(k);pickd.push(c);if(pickd.length>=cfg.top)break}
+ let b=null;for(const c of pickd){let v=0;const T=E.clone(c.C);T.t.fought=1;T.step='clashA';const m=clashMix(T,me,{...cfg,it:120},cfg.k2);v=m.v+c.v*.12;if(!b||v>b.v)b={v,seq:c.seq,fight:1}
+  }
+ if(b){const c=pickd.find(c=>c.seq===b.seq),K=E.clone(c.C);step(K,{a:'skip'});const sk=V(K,me)-1.2;if(sk>b.v-c.v*.12+.4)b.fight=0}
+ return b||{seq:[],fight:1}}
+const LEVELS={easy:{nodes:40,ms:80,k:3,k2:0,top:0,rand:.6,mix:.35},normal:{nodes:400,ms:350,k:8,k2:2,top:4,rand:.3,mix:.1},hard:{nodes:2500,ms:900,k:60,k2:12,top:12,rand:.12,mix:0}};
+function decide(S,q,ctx){const me=q.p,cfg=LEVELS[ctx.level||'normal'];ROLL=cfg.roll||0;
+ if(q.k=='main'){if(!ctx.seq||ctx.turn!=S.turn){let pl;if(cfg.top)pl=planMain(S,me,cfg);else{const a=E.mainActs(S),l=a.filter(x=>x.a=='lv'),c=a.filter(x=>x.a=='ch').sort((x,y)=>worth(S,me,x.u)-worth(S,me,y.u));pl={seq:[S.p[me].hand.length>3&&l[0],S.p[me].hand.length>2&&c[0]].filter(Boolean),fight:1}}ctx.seq=pl.seq.slice();ctx.fight=pl.fight;ctx.turn=S.turn}
+  while(ctx.seq.length){const a=ctx.seq.shift(),m=q.opts.find(o=>o.a==a.a&&o.s===a.s&&o.u===a.u);if(m){if(a.a=='lv')ctx.re=1;return m}}
+  if(ctx.re&&cfg.top){ctx.re=0;const pl=planMain(S,me,cfg);ctx.seq=pl.seq.slice();ctx.fight=pl.fight;const a=ctx.seq.shift(),m=a&&q.opts.find(o=>o.a==a.a&&o.s===a.s&&o.u===a.u);if(m)return m}
+  return q.opts.find(o=>o.a==(ctx.fight?'fight':'skip'))}
+ if(q.k=='clash'){const m=clashMix(S,me,cfg,cfg.k);let x=m.x.map((v,i)=>cfg.mix/m.x.length+v*(1-cfg.mix));const mx=Math.max(...x);x=x.map(v=>v<mx*.12?0:v);const t=x.reduce((a,b)=>a+b,0);let r=Math.random()*t;ctx.last=m;for(let i=0;i<x.length;i++){r-=x[i];if(r<=0&&x[i])return m.opts[i]}return m.opts[0]}
+ if(q.k=='combo'){const b=searchCombo(det(S,me),me,cfg);ctx.script=b.s;return b.u}
+ if((q.k=='back'||q.k=='lv')&&ctx.script&&ctx.script.length){const n=q.k=='back'?(q.opt?3:q.opts.length):q.opts.length;if(n>1){const a=ctx.script.shift();if(q.k=='lv'?a<q.opts.length:(a==0?q.opt:q.opts.includes(a)))return a}}
+ return H(q,S)}
+return{decide,H,V,det,clashMix,searchCombo,worth,LEVELS,CV}})();
+
+const x=(s)=>s.trim().split(/\s+/).flatMap(t=>{const[i,n]=t.split('*');return Array(+n||1).fill(i)});
+const DECKS={
+ai:{name:'漂泊者（女）／熾霞／秧秧（SLD-CHTFC44S）',chara:x('BP01-018 SD01-001 SD01-002 BP01-024 SD01-003 SD01-004 BP01-027 SD01-005 SD01-006'),action:x('SD01-017*2 SD01-018*3 SD01-019*2 SD01-020*3 SD01-021*3 SD01-022*2 SD01-023*2 SD01-012*2 SD01-013*3 SD01-014*2 SD01-015*3 SD01-016*2 SD01-007*2 SD01-008*3 SD01-009*2 SD01-010*2 SD01-011*2')},
+tsubaki:{name:'藥劑女秧椿（SLD-SRTNNNJF）',chara:x('BP01-001 BP01-002 BP01-003 BP01-004 BP01-005 BP01-016 BP01-017 BP01-018 SD01-001 SD01-002 BP01-022 BP01-023 BP01-024 SD01-003 SD01-004'),action:x('BP01-049*3 SD01-022*2 BP01-070*3 BP01-048 BP01-050*3 TP01-002*3 BP01-046*3 SD01-014*2 BP01-040*3 BP01-041*2 SD01-021*3 SD01-015*3 SD01-020 TP01-004*2 BP01-045*3 BP01-069*3')}
+};
+
+const ZH={"BP01-018":["漂泊者（女）","【領隊】【對抗】己方以綠色卡對抗時，可以公開己方卡組頂最多2張卡並加入手牌。",""],"SD01-002":["漂泊者（女）","【領隊】【判定】若己方以綠色卡對抗紅色卡失敗，可以公開己方卡組頂1張卡並加入手牌。",""],"BP01-017":["漂泊者（女）","【登場】/【升級】可以公開己方卡組頂1張卡並加入手牌。",""],"SD01-001":["漂泊者（女）","【己方回合開始時】抽1張卡。",""],"BP01-016":["漂泊者（女）","【領隊】【判定】若己方以綠色卡對抗藍色卡勝利且己方手牌未滿8張，抽卡直到手牌變為8張。",""],"SD01-017":["化聲為形·普攻","","常態攻擊・普攻・衍射"],"SD01-018":["化聲為形·閃避","【判定】若己方勝利，抽1張卡，己方丟棄1張手牌。","閃避"],"SD01-019":["震聲","【連擊】切換己方領隊。若「漂泊者（女）」是被切換的角色之一，抽1張卡。","變奏技"],"SD01-020":["感知","【判定】若己方勝利，抽1張卡，查看對方手牌。","探索模塊"],"SD01-021":["鉤索","【判定】若己方勝利，抽1張卡，【追擊2】（本回合可連擊次數增加2）。","探索模塊・滯空"],"SD01-022":["浮聲千斬","【領隊技】（己方領隊為此卡專屬角色時方可使用）","共鳴技・衍射"],"SD01-023":["迴響奏鳴","【領隊技】（己方領隊為此卡專屬角色時方可使用）\n【判定】若己方勝利，恢復己方5點生命。","共鳴解放・衍射"],"BP01-065":["化聲為形·重擊","【連擊】己方可以丟棄1張手牌。若丟棄了手牌，此卡傷害+1。","常態攻擊・重擊"],"BP01-066":["化聲為形·空中攻擊","【判定】若己方勝利，抽1張卡。","常態攻擊・空中攻擊"],"BP01-021":["漂泊者（男）","【領隊】【對抗】己方以綠色卡對抗時，可以公開己方卡組頂最多2張卡並加入手牌。",""],"SD02-002":["漂泊者（男）","【領隊】【判定】若己方以綠色卡對抗紅色卡失敗，可以公開己方卡組頂1張卡並加入手牌。",""],"BP01-020":["漂泊者（男）","【登場】/【升級】可以公開己方卡組頂1張卡並加入手牌。",""],"SD02-001":["漂泊者（男）","【領隊】【各回合結束時】抽1張卡。",""],"BP01-019":["漂泊者（男）","【領隊】【判定】若己方以綠色卡勝利，【追擊3】。",""],"SD02-017":["化聲為形·普攻","","常態攻擊・普攻・衍射"],"SD02-018":["化聲為形·閃避","【判定】若己方勝利，抽1張卡，己方丟棄1張手牌。","閃避"],"SD02-019":["震聲","【連擊】切換己方領隊。若「漂泊者（男）」是被切換的角色之一，抽1張卡。","變奏技"],"SD02-020":["感知","【判定】若己方勝利，抽1張卡，查看對方手牌。","探索模塊"],"SD02-021":["鉤索","【判定】若己方勝利，抽1張卡，【追擊2】（本回合可連擊次數增加2）。","探索模塊・滯空"],"SD02-022":["浮聲千斬","【領隊技】（己方領隊為此卡專屬角色時方可使用）","共鳴技・衍射"],"SD02-023":["迴響奏鳴","【領隊技】（己方領隊為此卡專屬角色時方可使用）","共鳴解放・衍射"],"BP01-067":["化聲為形·重擊","【連擊】己方可以丟棄1張手牌。若丟棄了手牌，此卡傷害+1。","常態攻擊・重擊"],"BP01-068":["化聲為形·空中攻擊","【判定】若己方勝利，抽1張卡。","常態攻擊・空中攻擊"],"BP01-010":["守岸人","【領隊】【對抗】己方以綠色卡對抗時，可以公開己方卡組頂1張卡並加入手牌。\n【領隊】【判定】若己方以綠色卡勝利，恢復己方1點生命。",""],"BP01-008":["守岸人","【切換】可以抽1張卡。若抽了卡，己方丟棄1張手牌。",""],"BP01-009":["守岸人","【登場】/【升級】可以將棄牌區1張<變奏技>加入手牌。",""],"BP01-006":["守岸人","1回合2次，己方生命恢復時，可以抽1張卡。",""],"BP01-007":["守岸人","【領隊】【己方對抗階段開始時】若己方手牌未滿5張，抽卡直到手牌變為5張。",""],"BP01-052":["真源構演·普攻","","常態攻擊・普攻・衍射"],"BP01-053":["真源構演·閃避","【判定】若己方勝利，恢復己方1點生命。","閃避"],"BP01-054":["啟迪","【連擊】切換己方領隊。若「守岸人」是被切換的角色之一，恢復己方1點生命。","變奏技"],"BP01-055":["真源構演·重擊","若己方生命值高於對方生命值，此卡傷害+1。","常態攻擊・重擊・衍射"],"BP01-056":["混沌理論","【領隊技】\n【判定】若己方勝利，升級己方「守岸人」。","共鳴技・衍射"],"BP01-057":["終末迴環","【領隊技】\n【對抗】本回合己方接下來使用的2張<變奏技>獲得技能『【連擊】抽1張卡。』\n【判定】若己方勝利，恢復己方1點生命，【追擊8】。","共鳴解放"],"BP01-058":["解限","【判定】若己方勝利，抽2張卡。\n【優勢】（若上個回合己方對抗勝利或對方跳過對抗階段，獲得此技能）【判定】若己方失敗且己方領隊為「守岸人」，本回合對方不能連擊。","-"],"TP01-001":["演繹","【領隊技】（己方領隊為此卡專屬角色時方可使用）\n【優勢】【對抗】此卡速度變為14。\n【判定】若己方勝利，將棄牌區1張「演繹」以外的【守岸人】卡加入手牌。","共鳴回路・衍射"],"BP01-005":["椿","【領隊】【判定】若己方勝利，可以將棄牌區1張<普攻>加入手牌。",""],"BP01-003":["椿","【登場】/【升級】可以將棄牌區1張<普攻>加入手牌。",""],"BP01-004":["椿","【領隊】【判定】若己方以紅色卡對抗藍色卡失敗，可以公開己方卡組頂1張卡並加入手牌。",""],"BP01-001":["椿","【升級】將此卡放回角色卡組。\n【領隊】己方受到的傷害+1。己方【椿】的紅色卡傷害+1。",""],"BP01-002":["椿","【升級】將此卡放回角色卡組。\n【領隊】己方每回合受到的第一次傷害-1。",""],"BP01-044":["育種·普攻","","常態攻擊・普攻・湮滅"],"BP01-045":["育種·閃避反擊","","閃避・湮滅"],"BP01-046":["八千春秋","【連擊】切換己方領隊。若「椿」被切換為領隊，升級己方「椿」。","變奏技"],"BP01-047":["育種·重擊","【判定】若己方勝利，抽1張卡。","常態攻擊・重擊・湮滅"],"BP01-048":["紅椿盛綻","【領隊技】\n【對抗】升級己方「椿」。","共鳴技・湮滅"],"BP01-049":["芳華綻燼","","共鳴解放・湮滅"],"BP01-050":["蔓舞","【連擊】若己方行動區有2張或以上<普攻>，此卡傷害+1。","普攻・湮滅"],"BP01-051":["旋舞","【判定】若己方勝利，抽1張卡。","普攻・湮滅"],"TP01-002":["燼華蔓舞","【各對抗階段結束時】若此卡在行動區，可以將棄牌區1張「蔓舞」加入手牌。","普攻・湮滅"],"BP01-015":["安可","【領隊】每回合己方首次使用的【安可】的<常態攻擊>傷害+2。",""],"BP01-013":["安可","【登場】/【升級】可以將棄牌區1張【安可】的紅色卡加入手牌。",""],"BP01-014":["安可","【領隊】己方【安可】的<重擊>與<共鳴回路>獲得技能『【判定】若己方以此卡對抗紅色卡失敗，本回合對抗階段結束時，造成此卡的傷害。』",""],"BP01-011":["安可","此卡只能通過卡牌效果登場。\n己方【安可】的紅色卡傷害+1。\n【己方回合結束時】若此卡在本回合以外的回合登場，將此卡放回角色卡組。",""],"BP01-012":["安可","【領隊】【各回合結束時】本回合中若對方受到過傷害，可以將棄牌區1張【安可】卡加入手牌。",""],"BP01-059":["羊咩出擊·普攻","【優勢】（若上個回合己方對抗勝利或對方跳過對抗階段，獲得此技能）【對抗】若己方領隊為「安可」，此卡速度變為10。","常態攻擊・普攻・熱熔"],"BP01-060":["羊咩出擊·重擊","造成傷害時，若己方領隊為「安可」，抽1張卡。","常態攻擊・重擊・熱熔"],"BP01-061":["黑白羊咩","【領隊技】\n【對抗】/【連擊】本回合己方不能連擊。","共鳴回路・共鳴解放・熱熔"],"BP01-062":["黑咩大暴走","【優勢】此卡費用-1。\n【對抗】將角色卡組1張等級2的「安可」置於己方的「安可」最上方（此處理也視作角色升級）。將己方領隊切換為「安可」。","共鳴解放・熱熔"],"BP01-063":["咩咩幫手","【連擊】切換己方領隊。若「安可」是被切換的角色之一，將棄牌區1張除<變奏技>以外的【安可】的紅色卡加入手牌。","變奏技"],"BP01-064":["羊咩出擊·閃避反擊","","閃避反擊・熱熔"],"TP01-003":["羊咩出擊·空中攻擊","【優勢】【對抗】若己方領隊為「安可」，且對方用於對抗的卡速度大於等於11，此卡速度變為20。","常態攻擊・空中攻擊・熱熔"],"BP01-033":["散華","【領隊】【對抗】己方以藍色卡對抗時，可以將己方卡組頂1張卡置於協奏區。",""],"SD02-004":["散華","【領隊】【判定】若己方以藍色卡對抗綠色卡失敗，可以公開己方卡組頂1張卡並加入手牌。",""],"BP01-032":["散華","【登場】/【升級】可以將棄牌區1張卡置於協奏區。",""],"SD02-003":["散華","【領隊】【各回合結束時】將己方卡組頂1張卡置於協奏區。",""],"BP01-031":["散華","【領隊】【判定】若己方以藍色卡勝利，可以切換己方領隊，【追擊3】。",""],"SD02-012":["寒光·普攻","","常態攻擊・普攻・冷凝"],"SD02-013":["寒光·閃避","【判定】若己方勝利，【追擊2】（本回合可連擊次數增加2）。","閃避"],"SD02-014":["凜絜","【連擊】切換己方領隊。若「散華」是被切換的角色之一，將己方卡組頂的1張卡置於協奏區。","變奏技"],"SD02-015":["朔雪永凍","【領隊技】（己方領隊為此卡專屬角色時方可使用）\n【判定】若己方勝利，可以將己方卡組頂最多2張卡置於協奏區。","共鳴技・冷凝"],"SD02-016":["焦瞑凍土","【領隊技】（己方領隊為此卡專屬角色時方可使用）\n【判定】若己方勝利，下個回合對方不能連擊。","共鳴解放・冷凝"],"BP01-076":["凜刺","【對抗】可以將己方領隊切換為「散華」。\n【判定】若己方勝利且己方領隊為「散華」，升級己方「散華」。","閃避"],"BP01-077":["冰綻","【領隊技】\n【判定】若己方勝利且己方協奏區有【散華】卡，可以切換己方領隊。","共鳴回路・共鳴技・冷凝"],"BP01-030":["今汐","【領隊】【對抗】己方以紅色卡對抗時，造成1點傷害。",""],"SD02-006":["今汐","【領隊】【判定】若己方以紅色卡對抗藍色卡失敗，可以公開己方卡組頂1張卡並加入手牌。",""],"BP01-029":["今汐","【領隊】【判定】若己方以紅色卡勝利，造成2點傷害。",""],"SD02-005":["今汐","【領隊】己方的紅色卡獲得技能『【連擊】此卡傷害+1。』",""],"BP01-028":["今汐","【領隊】【判定】若己方在己方回合中勝利，可以公開己方卡組頂5張卡並將其中全部的【今汐】卡加入手牌，剩餘的卡置於棄牌區。",""],"SD02-007":["浮光霽寒·普攻","","常態攻擊・普攻・衍射"],"SD02-008":["浮光霽寒·閃避反擊","","閃避反擊・衍射"],"SD02-009":["蟠龍清輝","【連擊】切換己方領隊。若「今汐」是被切換的角色之一，此卡傷害+2。","變奏技・衍射"],"SD02-010":["乘歲凌霄","【領隊技】（己方領隊為此卡專屬角色時方可使用）\n【對抗】本回合中己方不能切換領隊。\n【判定】若己方勝利，抽3張卡，【追擊8】（本回合可連擊次數增加8）。","共鳴回路"],"SD02-011":["移歲誅邪","【領隊技】（己方領隊為此卡專屬角色時方可使用）\n【連擊】若己方行動區有3張或以上的卡，此卡傷害+3。","共鳴解放・衍射"],"BP01-073":["神霓飛芒","【領隊技】\n【判定】若己方勝利，從己方卡組將1張「乘歲凌霄」加入手牌。之後洗切卡組。","共鳴技・衍射"],"BP01-074":["驚龍破空","【領隊技】\n【連擊】己方行動區每有1張卡，此卡傷害+1。\n【對抗】/【連擊】本回合己方不能連擊。","共鳴回路・共鳴技・衍射"],"BP01-075":["浮光霽寒·重擊","【判定】若己方勝利，抽1張卡。","常態攻擊・重擊・衍射"],"BP01-027":["熾霞","【領隊】【對抗】己方以紅色卡對抗時，造成1點傷害。",""],"SD01-006":["熾霞","【領隊】【判定】若己方以紅色卡對抗藍色卡失敗，可以公開己方卡組頂1張卡並加入手牌。",""],"BP01-026":["熾霞","【登場】/【升級】可以將棄牌區1張<常態攻擊>加入手牌。",""],"SD01-005":["熾霞","己方擁有【領隊技】的【熾霞】卡傷害+3。",""],"BP01-025":["熾霞","【領隊】【各對抗階段結束時】若己方行動區有2張或以上<常態攻擊>，造成3點傷害。",""],"SD01-007":["砰砰·普攻","","常態攻擊・普攻・熱熔"],"SD01-008":["砰砰·閃避反擊","","閃避反擊・熱熔"],"SD01-009":["躍焰","【連擊】切換己方領隊。若「熾霞」是被切換的角色之一，此卡傷害+2。","變奏技・熱熔"],"SD01-010":["咻咻鬥意","【領隊技】（己方領隊為此卡專屬角色時方可使用）\n【判定】若己方以此卡對抗藍色卡失敗，己方可以將此卡加入手牌。","共鳴技・熱熔"],"SD01-011":["熾烈焰火","【領隊技】（己方領隊為此卡專屬角色時方可使用）","共鳴解放・熱熔"],"BP01-072":["咔咔壓制","【領隊技】\n【優勢】（若上個回合己方對抗勝利或對方跳過對抗階段，獲得此技能）【對抗】將棄牌區1張<常態攻擊>或<共鳴解放>加入手牌。","共鳴回路・熱熔"],"BP01-024":["秧秧","【領隊】【對抗】己方以藍色卡對抗時，可以將己方卡組頂1張卡置於協奏區。",""],"SD01-004":["秧秧","【領隊】【判定】若己方以藍色卡對抗綠色卡失敗，可以公開己方卡組頂1張卡並加入手牌。",""],"BP01-023":["秧秧","【登場】/【升級】將己方卡組頂1張卡置於協奏區。",""],"SD01-003":["秧秧","【領隊】【對抗】對方以紅色卡對抗時，對方可以支付1點費用，若未支付，對方受到3點傷害。",""],"BP01-022":["秧秧","【己方回合結束時】己方可以丟棄1張手牌。若丟棄了手牌，將己方領隊切換為「秧秧」。",""],"SD01-012":["風羽為刃·普攻","","常態攻擊・普攻・氣動"],"SD01-013":["風羽為刃·閃避","【判定】若己方勝利，【追擊2】（本回合可連擊次數增加2）。","閃避"],"SD01-014":["衍息","【連擊】切換己方領隊。若「秧秧」是被切換的角色之一，將己方卡組頂的1張卡置於協奏區。","變奏技"],"SD01-015":["跳躍","【判定】若己方勝利，抽1張卡，【追擊1】（本回合可連擊次數增加1）。","移動・滯空"],"SD01-016":["朔風旋湧","【領隊技】（己方領隊為此卡專屬角色時方可使用）\n【判定】若己方勝利，下個回合中，對方的紅色卡費用+1。","共鳴解放・氣動"],"BP01-069":["釋羽·閃避","【判定】若己方勝利，【追擊1】。\n【各對抗階段結束時】若己方領隊為「秧秧」，可以支付1點費用將此卡加入手牌。","閃避・滯空"],"BP01-070":["流風載域","【領隊技】\n【判定】若己方勝利，將棄牌區1張藍色卡加入手牌。","共鳴技・氣動"],"BP01-071":["覆聲裁羽","【連擊】若本回合中己方上一張使用的是<滯空>卡，將己方卡組頂1張卡置於協奏區。","空中攻擊・氣動"],"BP01-034":["通行燈偶","己方行動區只能同時存在1張<聲骸>。\n若己方協奏區有包含此卡在內的2種類或以上<熔山裂谷>，每回合己方首次使用的<熱熔>傷害+1。","聲骸・熔山裂谷・熱熔"],"BP01-035":["燎照之騎","己方行動區只能同時存在1張<聲骸>。\n【優勢】（若上個回合己方對抗勝利或對方跳過對抗階段，獲得此技能）造成傷害時，對方手牌每有4張，隨機將對方1張手牌丟棄。","聲骸・熔山裂谷・熱熔"],"BP01-036":["咕咕河豚","己方行動區只能同時存在1張<聲骸>。\n若己方協奏區有包含此卡在內的2種類或以上<凝夜白霜>，每回合己方首次使用的<冷凝>傷害+1。","聲骸・凝夜白霜・冷凝"],"BP01-037":["輝螢軍勢","己方行動區只能同時存在1張<聲骸>。\n【優勢】（若上個回合己方對抗勝利或對方跳過對抗階段，獲得此技能）造成傷害時，選擇對方協奏區1張卡置於棄牌區。","聲骸・凝夜白霜・冷凝"],"BP01-038":["啾啾河豚","己方行動區只能同時存在1張<聲骸>。\n若己方協奏區有包含此卡在內的2種類或以上<嘯谷長風>，每回合己方首次使用的<氣動>傷害+1。","聲骸・嘯谷長風・氣動"],"BP01-039":["飛廉之猩","己方行動區只能同時存在1張<聲骸>。\n【優勢】（若上個回合己方對抗勝利或對方跳過對抗階段，獲得此技能）造成傷害時，隨機將對方1張手牌置於卡組底。","聲骸・嘯谷長風・氣動"],"BP01-040":["刺玫菇","己方行動區只能同時存在1張<聲骸>。\n若己方協奏區有包含此卡在內的2種類或以上<沉日劫明>，每回合己方首次使用的<湮滅>傷害+1。","聲骸・沉日劫明・湮滅"],"BP01-041":["無冠者","己方行動區只能同時存在1張<聲骸>。\n【優勢】（若上個回合己方對抗勝利或對方跳過對抗階段，獲得此技能）造成傷害時，將對方卡組頂3張卡置於棄牌區。","聲骸・沉日劫明・湮滅"],"BP01-042":["遊弋蝶","己方行動區只能同時存在1張<聲骸>。\n若己方協奏區有包含此卡在內的2種類或以上<浮星祛暗>，每回合己方首次使用的<衍射>傷害+1。","聲骸・浮星祛暗・衍射"],"BP01-043":["哀聲鷙","己方行動區只能同時存在1張<聲骸>。\n【優勢】（若上個回合己方對抗勝利或對方跳過對抗階段，獲得此技能）造成傷害時，將對方棄牌區中最多2張卡置於對方卡組底。","聲骸・浮星祛暗・衍射"],"TP01-004":["共鳴促劑","【判定】若己方勝利，升級己方1張角色卡。\n【優勢】【判定】若己方失敗，升級己方1張角色卡。","道具"],"TP01-005":["飲心","【判定】若己方勝利，將己方卡組頂2張卡置於協奏區。\n【優勢】【判定】若己方失敗，將己方卡組頂2張卡置於協奏區。","道具"]};
+/* ===== 畫面 ===== */
+const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+E.load(cardData);const SRCOF={};cardData.forEach(c=>SRCOF[c[ID]]=c[SRC]);
+const ZN=id=>ZH[id]?ZH[id][0]:E.DB[id].name;E.setName(ZN);
+const COL={赤:['red','紅'],緑:['grn','綠'],青:['blu','藍']},store={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const failed=new Set();
+function card(id,o={}){const d=E.DB[id],t=o.tag||'div';if(o.back)return `<div class="cd bk" aria-label="蓋著的牌"></div>`;
+ return `<${t} class="cd ${d.isC?'':COL[d.col][0]} ${failed.has(id)?'nf':''} ${o.cls||''}" data-id="${id}" ${o.u!==undefined?`data-u="${o.u}"`:''} ${o.at||''} ${t=='button'?`aria-label="${esc(ZN(id))}"`:''}><img src="${esc(SRCOF[id])}" alt="" loading="lazy"><span class="fb">${esc(ZN(id))}<br>${d.isC?'Lv'+d.lv:`費${d.cost} 速${d.spd} 傷${d.dmg}`}</span>${o.nm?`<span class="nm">${esc(ZN(id))}</span>`:''}</${t}>`}
+document.addEventListener('error',e=>{const c=e.target.closest&&e.target.closest('.cd');if(c&&e.target.tagName=='IMG'){failed.add(c.dataset.id);c.classList.add('nf')}},true);
+/* ---- 牌組 ---- */
+function parseDeck(t){const r={chara:[],action:[]},bad=[];for(const m of String(t).toUpperCase().matchAll(/([A-Z]{2}\d{2}-\d{3})(@[^\s,]*)?(?:\s*[*X×]\s*(\d))?/g)){const d=E.DB[m[1]];if(!d){bad.push(m[1]);continue}for(let i=0;i<(+m[3]||1);i++)r[d.isC?'chara':'action'].push(d.id)}r.bad=bad;return r}
+function checkDeck(d){const e=[],ns=[...new Set(d.chara.map(i=>E.DB[i].name))];if(d.bad&&d.bad.length)e.push('不認得的卡號：'+d.bad.join('、'));if(ns.length!=3)e.push('角色要剛好 3 種，現在有 '+ns.length+' 種');ns.forEach(n=>{if(d.chara.filter(i=>E.DB[i].name==n&&E.DB[i].lv==0).length!=1)e.push(ZN(d.chara.find(i=>E.DB[i].name==n))+' 要有 1 張 Lv0')});
+ if(d.chara.length>15)e.push('角色牌組最多 15 張');if(new Set(d.chara).size!=d.chara.length)e.push('同卡號的角色只能放 1 張');if(d.action.length!=40)e.push('行動牌組要 40 張，現在有 '+d.action.length+' 張');
+ const c={};d.action.forEach(i=>c[i]=(c[i]||0)+1);Object.entries(c).forEach(([i,n])=>{if(n>3)e.push(ZN(i)+'（'+i+'）超過 3 張');const o=E.DB[i].own;if(o!='共通'&&!ns.includes(o))e.push(ZN(i)+'（'+i+'）的專屬角色不在牌組裡')});return e}
+const saved=store.get('WWBDeckNameList',[])||[];
+function fillDecks(){const op=[...Object.entries(DECKS).map(([k,d])=>`<option value="p:${k}">${esc(d.name)}</option>`),...saved.map(n=>`<option value="s:${esc(n)}">${esc(n)}（組牌器）</option>`),'<option value="code">貼上牌組代碼…</option>'].join('');['d0','d1'].forEach(i=>$(i).innerHTML=op)}
+fillDecks();const cfg0=store.get('WWB_battle_cfg',{});
+[['d0','p:tsubaki'],['d1','p:ai'],['mode','hard'],['first','r']].forEach(([k,d])=>{$(k).value=cfg0[k]||d;if(!$(k).value)$(k).value=d});['c0','c1'].forEach(k=>$(k).value=cfg0[k]||'');['autopay','stack','under','order'].forEach(k=>{if(k in cfg0)$('o_'+k).checked=cfg0[k]});
+const syncCode=()=>[0,1].forEach(i=>{$('c'+i).hidden=$('d'+i).value!='code'});syncCode();$('d0').onchange=$('d1').onchange=syncCode;
+function getDeck(i){const v=$('d'+i).value;if(v=='code')return parseDeck($('c'+i).value);if(v[0]=='p')return DECKS[v.slice(2)];let t='';try{t=localStorage.getItem('WWB_deck_'+v.slice(2))||''}catch(e){}return parseDeck(t)}
+/* ---- 對局 ---- */
+let S=null,G=null,Q=null,sel=[],mode='',ctx=null,undoS=[],recs=[],hint=null,showOpp=false,busy=0,self=false,ver=0,peek=false;
+$('start').onclick=()=>{const ds=[0,1].map(getDeck),er=ds.flatMap((d,i)=>checkDeck(d).map(x=>(i?'對手的牌組：':'你的牌組：')+x));$('err').textContent=er.join('\n');if(er.length)return;
+ const c={};['d0','d1','mode','first','c0','c1'].forEach(k=>c[k]=$(k).value);['autopay','stack','under','order'].forEach(k=>c[k]=$('o_'+k).checked);store.set('WWB_battle_cfg',c);begin(ds,c)};
+function begin(ds,c){const f=c.first=='r'?Math.random()<.5:c.first=='0';self=c.mode=='self';S=E.newGame(ds,{seed:(Math.random()*4294967296)>>>0,first:f,log:1,opt:{stack:+c.stack,under:+c.under,order:+c.order,show:1}});S.auto=c.autopay;ctx={level:c.mode};undoS=[];recs=[];showOpp=self;$('setup').hidden=true;$('game').hidden=false;$('peekAI').hidden=self;run()}
+function run(){ver++;Q=null;sel=[];mode='';hint=null;G=E.run(S);next()}
+const topK={main:1,clash:1,combo:1},human=p=>p==0||self;
+function next(a){const r=G.next(a),v=ver;sel=[];mode='';hint=null;Q=null;if(r.done){render();return over()}
+ const q=r.value;if(q.k=='show'){render();setTimeout(()=>v==ver&&next(),q.ms);return}
+ if(q.k=='order'&&!human(q.p)){return next(0)}
+ if(human(q.p)){if(q.k=='pick'&&q.why=='pay'){const rec=AI.H(q,S);if(S.auto||new Set(q.from.map(u=>S.c[u])).size==1)return next(rec);sel=rec}
+  if(topK[q.k]){undoS.push(snap());if(q.k=='combo'&&!q.opts.length)return next(null)}
+  Q=q;render();return}
+ render();setTimeout(()=>{if(v!=ver)return;const a=AI.decide(S,q,ctx);if(q.k=='clash')note(q,a,ctx.last);setTimeout(()=>v==ver&&next(a),q.k=='main'?500:topK[q.k]?350:80)},60)}
+function snap(){const c=E.clone(S);c.auto=S.auto;c.logN=S.log.length;c.recN=recs.length;return c}
+function note(q,a,m){const h=p=>S.p[p].hand.map(u=>S.c[u]);let r=recs[recs.length-1];if(!r||r.t!=S.turn){r={t:S.turn,tp:S.tp,hand:[h(0),h(1)],res:S.p.map(P=>P.res.map(u=>S.c[u])),life:S.p.map(P=>P.life),lead:[0,1].map(p=>S.c[E.top(S.p[p].ch[0])]),pick:[null,null],mix:[null,null]};recs.push(r)}
+ r.pick[q.p]=a===null||a===undefined?null:S.c[a];if(m)r.mix[q.p]=m.opts.map((u,i)=>({id:u===null?null:S.c[u],x:m.x[i],ev:m.ev[i]}))}
+function answer(a){const q=Q;if(!q)return;$('mo').hidden=true;$('peek').hidden=true;peek=false;if(q.k=='clash'){let m=null;try{m=AI.clashMix(S,q.p,AI.LEVELS.normal,24)}catch(e){}note(q,a,m)}next(a)}
+$('undo').onclick=()=>{if(!undoS.length)return;if(Q&&topK[Q.k])undoS.pop();const c=undoS.pop();if(!c){undoS=[];return toast('沒有可以復原的步驟')}const lg=S.log.slice(0,c.logN);S=E.clone(c);S.log=lg;S.auto=c.auto;recs=recs.slice(0,c.recN);ctx={level:ctx.level};$('mo').hidden=true;$('peek').hidden=true;run()};
+/* ---- 繪製 ---- */
+const PH={lead0:'準備',lead1:'準備',mull0:'換牌',mull1:'換牌',start:'回合開始',draw:'抽卡',main:'行動階段',clashA:'對抗階段',clashB:'對抗階段',reveal:'判定',combo:'連擊',bend:'對抗結束',end:'回合結束',over8:'回合結束'};
+function player(p){const P=S.p[p],nm=p?'對手':'你';const pre=/lead/.test(S.step);
+ const chs=[1,0,2].map(s=>P.ch[s]&&`<div class="ch ${s?'':'ld'}">${pre&&p&&!self?card('',{back:1}):card(S.c[E.top(P.ch[s])],{at:`data-p="${p}" data-s="${s}" tabindex="0"`,cls:canCh(p,s)?'can':''})+`<span class="tg">${s?'':'領隊 '}Lv${E.D(S,E.top(P.ch[s])).lv}${P.ch[s].length>1?'・'+P.ch[s].length+'疊':''}</span>`}</div>`).join('');
+ return `<section class="pl ${S.tp==p?'on':''}" aria-label="${nm}"><div class="lf"><b>${Math.max(0,P.life)}</b><span>${nm}${S.tp==p?'・回合中':''}</span>${S.adv[p]?'<br><span class="adv">優勢</span>':''}</div><div class="chs">${chs}</div>
+ <div class="zs"><div class="zr"><button data-z="res" data-p="${p}">協奏 ${P.res.length}</button><div class="res">${P.res.map(u=>card(S.c[u])).join('')}</div></div>
+ <div class="zr"><button data-z="trash" data-p="${p}">棄牌 ${P.trash.length}</button><button data-z="cd" data-p="${p}">角色牌組 ${P.cd.length}</button><span class="mut">牌庫 ${P.deck.length}・手牌 ${P.hand.length}</span></div>
+ ${p&&!self?`<div class="hand op">${P.hand.map(u=>showOpp||P.kn.includes(u)?card(S.c[u]):card('',{back:1})).join('')}</div>`:''}</div></section>`}
+const canCh=(p,s)=>Q&&Q.k=='main'&&p==Q.p&&((mode=='sw'&&s>0)||(mode=='lv'&&Q.opts.some(o=>o.a=='lv'&&o.s==s)));
+function handHtml(p){const P=S.p[p],q=Q&&Q.p==p?Q:null;return `<div class="hand" aria-label="手牌">${P.hand.map(u=>{let can=false,dim=false;if(q){if(q.k=='clash'||q.k=='combo'){can=q.opts.includes(u);dim=!can}else if(q.k=='main'){can=q.opts.some(o=>o.a=='ch');dim=mode=='ch'&&!can}}return card(S.c[u],{tag:'button',u,nm:1,cls:(can?'can ':'')+(dim?'dim ':'')+(sel.includes(u)?'sel':'')})}).join('')}</div>`}
+function render(){const t=S.t,w=t.win;$('ti').textContent=`第 ${S.turn} 回合・${S.tp?'對手':'你'}的回合・${PH[S.step]||''}`;
+ const act=(p,c)=>`<div class="act ${c}"><span class="cap">${p?'對手':'你'}的行動區</span>${S.p[p].act.map(u=>card(S.c[u],{nm:1})).join('')||(S.b[p]!==null&&S.step=='clashB'?card('',{back:1}):'')}</div>`;
+ const vs=S.step=='combo'&&w>=0?`<b>${w?'對手':'你'}贏了對抗</b>${t.noCo[w]?'不能連擊':t.combo[w]>50?'可以一直連擊':'還能連擊 '+Math.max(0,t.combo[w])+' 次'}`:S.step=='reveal'?'<b>翻牌</b>':'<b>'+(PH[S.step]||'')+'</b>'+(t.noSw[0]||t.noSw[1]?'本回合不能切換':'');
+ const sc=$('bd').scrollTop;$('bd').innerHTML=player(1)+(self?handHtml(1):'')+`<div id="mid">${act(1,'o')}<div id="vs">${vs}</div>${act(0,'')}</div>`+player(0);$('bd').scrollTop=sc;const hx=$('ft').firstChild&&$('ft').firstChild.scrollLeft||0;$('ft').innerHTML=handHtml(0)+askHtml();$('ft').firstChild.scrollLeft=hx;
+ $('undo').disabled=!undoS.length;$('log').innerHTML=S.log.slice(-160).map(l=>/^──/.test(l.s)?`<div class="t">${esc(l.s)}（${l.p?'對手':'你'}）</div>`:`<div class="${l.p?'ai':'me'}">${esc(l.s)}</div>`).join('');$('log').scrollTop=1e9;$('peekAI').textContent=showOpp?'蓋住對手手牌':'看對手手牌';
+ if(Q&&!peek)modalFor(Q)}
+function hintHtml(){if(!hint)return'';return `<div class="hint">${Q&&Q.k=='combo'?'建議':'建議比例'}（只用公開資訊估算）：${hint}</div>`}
+function askHtml(){if(S.over)return `<div id="ask"><span class="q">對局結束</span><button data-a="rev">看檢討</button><button class="pri" data-a="again">再來一局</button></div>`;
+ if(!Q)return `<div id="ask"><span class="q mut">${self?'處理中…':'對手思考中…'}</span></div>`;const who=self?(Q.p?'對手：':'你：'):'';let q='',b='';
+ if(Q.k=='main'){const h=a=>Q.opts.some(o=>o.a==a);if(mode=='sw')q='點要換上來當領隊的後台角色';else if(mode=='lv')q='點要升級的角色';else if(mode=='ch')q=sel.length?'把《'+ZN(S.c[sel[0]])+'》放進協奏區？':'點 1 張手牌充能';else q='行動階段：各動作每回合 1 次';
+  b=mode?(mode=='ch'&&sel.length?'<button class="pri" data-a="okch">充能</button>':'')+'<button data-a="cancel">取消</button>':`<button data-a="m:lv" ${h('lv')?'':'disabled'}>升級</button><button data-a="m:ch" ${h('ch')?'':'disabled'}>充能</button><button data-a="m:sw" ${h('sw')?'':'disabled'}>切換領隊</button><button class="pri" data-a="fight">進入對抗</button><button data-a="skip">跳過對抗</button>`}
+ else if(Q.k=='clash'){q=sel.length?'蓋下《'+ZN(S.c[sel[0]])+'》？':Q.must?'選 1 張牌對抗':'選 1 張牌對抗，也可以不出';b=`<button class="pri" data-a="ok" ${sel.length?'':'disabled'}>蓋牌</button>${Q.must?'':'<button data-a="none">不出牌</button>'}<button data-a="hint">提示</button>`}
+ else if(Q.k=='combo'){q=sel.length?'連擊《'+ZN(S.c[sel[0]])+'》，付 '+E.costOf(S,Q.p,sel[0])+' 協奏？':'選紅色牌連擊（'+(Q.left>50?'次數不限':'剩 '+Q.left+' 次')+'）';b=`<button class="pri" data-a="ok" ${sel.length?'':'disabled'}>連擊</button><button data-a="none">結束連擊</button><button data-a="hint">提示</button>`}
+ else q=Q.title||'請選擇';
+ return `<div id="ask"><span class="q">${who}${esc(q)}</span>${b}${hintHtml()}</div>`}
+function doHint(){if(Q.k=='clash'){const m=AI.clashMix(S,Q.p,AI.LEVELS.hard,40),r=m.opts.map((u,i)=>[u,m.x[i],m.ev[i]]).sort((a,b)=>b[1]-a[1]).filter(x=>x[1]>.04);hint=r.map(([u,x])=>`<span class="mix"><i class="dot" style="--c:var(--${u===null?'mut':{赤:'r',緑:'g',青:'b'}[E.D(S,u).col]})"></i>${u===null?'不出牌':esc(ZN(S.c[u]))} <b>${Math.round(x*100)}%</b></span>`).join('')}
+ else{const b=AI.searchCombo(AI.det(S,Q.p),Q.p,AI.LEVELS.hard);hint=b.u===null?'<b>到這裡結束連擊</b>':'下一張出 <b>'+esc(ZN(S.c[b.u]))+'</b>'}render()}
+/* ---- 選擇視窗 ---- */
+function modal(h){$('mo').innerHTML='<div class="bx">'+h+'</div>';$('mo').hidden=false}
+function modalFor(q){if(topK[q.k])return;let g='',ft='';const src=q.src!==undefined&&q.src!==null?`<p class="mut">來源：${esc(ZN(S.c[q.src]))}</p>`:'',who=self?(q.p?'對手：':'你：'):'';
+ const pk='<button data-a="peek">先看盤面</button>';
+ if(q.k=='pick'){g=q.from.map(u=>card(S.c[u],{tag:'button',u,nm:1,cls:'can '+(sel.includes(u)?'sel':'')})).join('');ft=pk+`<button class="pri" data-a="okp" ${sel.length>=q.min&&sel.length<=q.max?'':'disabled'}>${sel.length||q.min?'確定（'+sel.length+'/'+q.max+'）':q.why=='mull'?'不換牌':'不使用'}</button>`}
+ else if(q.k=='yn')ft=pk+'<button data-a="no">不要</button><button class="pri" data-a="yes">'+(q.why=='tax'?'付 1 協奏':'使用')+'</button>';
+ else if(q.k=='back'||q.k=='lead'){g=q.opts.map(s=>card(S.c[E.top(S.p[q.p].ch[s])],{tag:'button',at:`data-i="${s}"`,nm:1,cls:'can'})).join('');ft=pk+(q.opt?'<button data-a="no0">不切換</button>':'')}
+ else if(q.k=='lv'){g=q.opts.map((o,i)=>card(S.c[o.u],{tag:'button',at:`data-i="${i}"`,nm:1,cls:'can'})).join('');ft=pk}
+ else if(q.k=='order'){g=q.opts.map((u,i)=>card(S.c[u],{tag:'button',at:`data-i="${i}"`,nm:1,cls:'can'})).join('')}
+ else if(q.k=='look'){g=q.from.map(u=>card(S.c[u],{nm:1})).join('');ft='<button class="pri" data-a="yes">看完了</button>'}
+ modal(`<h2>${who}${esc(q.title||'')}</h2>${src}${g?`<div class="gr">${g}</div>`:''}<div class="ft">${ft}</div>`)}
+$('peek').onclick=()=>{peek=false;$('peek').hidden=true;modalFor(Q)};
+$('mo').onclick=e=>{const c=e.target.closest('.cd'),b=e.target.closest('[data-a]');if(b){const a=b.dataset.a;if(a=='close'){$('mo').hidden=true;if(Q&&!topK[Q.k])modalFor(Q);return}if(a=='export')return;if(!Q)return;if(a=='peek'){peek=true;$('mo').hidden=true;$('peek').hidden=false}else if(a=='okp')answer(sel.slice());else if(a=='yes')answer(true);else if(a=='no')answer(false);else if(a=='no0')answer(0);return}
+ if(c&&c.tagName=='BUTTON'&&Q){if(c.dataset.i!==undefined)return answer(+c.dataset.i);const u=+c.dataset.u;if(Q.k!='pick')return;if(sel.includes(u))sel=sel.filter(x=>x!=u);else{if(sel.length>=Q.max)sel.shift();sel.push(u)}const st=$('mo').firstChild.scrollTop;modalFor(Q);$('mo').firstChild.scrollTop=st;const f=$('mo').querySelector(`[data-u="${u}"]`);if(f)f.focus()}};
+/* ---- 盤面操作 ---- */
+$('lf').onclick=e=>{const z=e.target.closest('[data-z]');if(z){const P=S.p[+z.dataset.p],k=z.dataset.z,own=+z.dataset.p==0||self;const l=k=='cd'&&!own?null:P[k];return modal(`<h2>${+z.dataset.p?'對手':'你'}的${{res:'協奏區',trash:'棄牌區',cd:'角色牌組'}[k]}（${P[k].length}）</h2><div class="gr">${l?l.map(u=>card(S.c[u],{nm:1})).join('')||'沒有牌':'對手的角色牌組不公開。'}</div><div class="ft"><button class="pri" data-a="close">關閉</button></div>`)}
+ const b=e.target.closest('[data-a]');if(b){const a=b.dataset.a;if(a=='rev')return review();if(a=='again'){$('start').click();return}if(!Q)return;
+  if(a.startsWith('m:')){mode=a.slice(2);sel=[];render()}else if(a=='cancel'){mode='';sel=[];render()}else if(a=='okch')answer({a:'ch',u:sel[0]});else if(a=='fight'||a=='skip')answer({a});else if(a=='ok')answer(sel[0]);else if(a=='none')answer(null);else if(a=='hint'){b.disabled=true;b.textContent='計算中…';setTimeout(doHint,30)}return}
+ const c=e.target.closest('.cd');if(!c||!Q)return;
+ if(c.dataset.s!==undefined&&+c.dataset.p==Q.p&&Q.k=='main'){const s=+c.dataset.s;if(mode=='sw'&&s)return answer({a:'sw',s});if(mode=='lv'){const o=Q.opts.filter(x=>x.a=='lv'&&x.s==s);if(o.length)return lvModal(o)}return}
+ if(c.dataset.u!==undefined&&c.classList.contains('can')){const u=+c.dataset.u;if(Q.k=='main'){mode='ch';sel=[u]}else sel=sel[0]==u?[]:[u];render();const f=$('lf').querySelector(`[data-u="${u}"]`);if(f)f.focus({preventScroll:true})}};
+function lvModal(o){modal(`<h2>升級成哪一張？</h2><div class="gr">${o.map((x,i)=>card(S.c[x.u],{tag:'button',at:`data-l="${i}"`,nm:1,cls:'can'})).join('')}</div><p class="mut">升 Lv1 棄 1 張手牌，升 Lv2 棄 2 張。</p><div class="ft"><button data-a="close">取消</button></div>`);$('mo').querySelectorAll('[data-l]').forEach(c=>c.onclick=e=>{e.stopPropagation();answer(o[+c.dataset.l])})}
+/* ---- 卡片說明 ---- */
+const TXT=id=>ZH[id]?ZH[id][1]:E.DB[id].text;
+function info(c){const id=c.dataset.id;if(!id)return;let h;if(c.dataset.s!==undefined){const st=S.p[+c.dataset.p].ch[+c.dataset.s];h=card(id)+st.slice().reverse().map(u=>`<h3>${esc(ZN(S.c[u]))} Lv${E.D(S,u).lv} <small class="mut">${S.c[u]}</small></h3><p>${esc(TXT(S.c[u]))||'沒有能力'}</p>`).join('')}
+ else{const d=E.DB[id];h=card(id)+`<h3>${esc(ZN(id))} <small class="mut">${id}</small></h3><p class="mut">${d.isC?'Lv'+d.lv:COL[d.col][1]+'・費用 '+d.cost+(d.col=='青'?'':'・速度 '+d.spd)+'・傷害 '+d.dmg+(d.own!='共通'?'・'+esc(ZN(charId(d.own))):'・通用')}</p><p>${esc(TXT(id))||'沒有能力'}</p>${ZH[id]&&ZH[id][2]?`<p class="mut">${esc(ZH[id][2])}</p>`:''}`}return h}
+const charId=n=>Object.values(E.DB).find(d=>d.isC&&d.name==n).id;
+document.addEventListener('mouseover',e=>{const c=e.target.closest&&e.target.closest('#game .cd,#mo .cd');if(c&&!$('game').hidden&&matchMedia('(hover:hover)').matches){const h=info(c);if(h)$('pv').innerHTML=h}});
+let lp=0,lpHit=false;document.addEventListener('touchstart',e=>{const c=e.target.closest('.cd');lpHit=false;if(!c||$('game').hidden)return;lp=setTimeout(()=>{const h=info(c);if(h){lpHit=true;const x=document.createElement('div');x.id='mo2';x.style.cssText='position:fixed;inset:0;background:#000c;z-index:20;display:grid;place-items:center;padding:16px';x.innerHTML='<div style="background:var(--pan);border-radius:14px;padding:16px;max-width:420px;max-height:88dvh;overflow:auto;--cw:170px;white-space:pre-line">'+h+'<p class="mut">點一下關閉</p></div>';x.onclick=ev=>{if(!lpHit)x.remove()};document.body.append(x)}},420)},{passive:true});
+['touchend','touchmove','touchcancel'].forEach(t=>document.addEventListener(t,e=>{clearTimeout(lp);if(t=='touchend'&&lpHit){e.preventDefault();setTimeout(()=>lpHit=false,60)}},{passive:false}));
+document.addEventListener('contextmenu',e=>{if(e.target.closest('.cd')&&!matchMedia('(hover:hover)').matches)e.preventDefault()});
+/* ---- 結束與檢討 ---- */
+function over(){const o=S.over;modal(`<h2>${o.w<0?'平手':o.w==0?'你贏了':'對手贏了'}</h2><p>${esc(o.why)}・第 ${S.turn} 回合・生命 ${Math.max(0,S.p[0].life)} 比 ${Math.max(0,S.p[1].life)}</p><div class="ft"><button data-a="close">看盤面</button><button id="mrev">看檢討</button><button class="pri" id="magain">再來一局</button></div>`);$('mrev').onclick=e=>{e.stopPropagation();review()};$('magain').onclick=e=>{e.stopPropagation();$('mo').hidden=true;$('start').click()}}
+const res1=r=>{const a=r.pick[0],b=r.pick[1];return[a,b].map(x=>x===null?'不出':COL[E.DB[x].col][1]+'・'+ZN(x))};
+function review(){const rows=recs.map(r=>{const m=r.mix[0];let ad='',lo='';if(m){const best=Math.max(...m.map(x=>x.ev)),me=m.find(x=>x.id===r.pick[0]);ad=m.filter(x=>x.x>.07).sort((a,b)=>b.x-a.x).slice(0,3).map(x=>(x.id===null?'不出':ZN(x.id))+' '+Math.round(x.x*100)+'%').join('、');if(me)lo=best-me.ev}
+  const[a,b]=res1(r);return `<tr><td>${r.t}<br><span class="mut">${r.life.map(x=>Math.max(0,x)).join('：')}</span></td><td>${esc(a)}</td><td>${esc(b)}</td><td>${esc(ad)}</td><td class="${lo>2.5?'bad':''}">${lo===''?'':lo<.05?'0':'−'+lo.toFixed(1)}</td></tr>`}).join('');
+ modal(`<h2>對抗檢討</h2><p class="mut">「少賺」是和當下最好的選擇相比，估計少了幾點優勢，只用當時你看得到的資訊計算。超過 2.5 標成紅字。猜拳本來就要隨機，單看一次不代表出錯。</p><div style="overflow-x:auto"><table class="rv"><thead><tr><th>回合<br>生命</th><th>你出</th><th>對手出</th><th>AI 建議比例</th><th>少賺</th></tr></thead><tbody>${rows||'<tr><td colspan="5">還沒有對抗紀錄</td></tr>'}</tbody></table></div><div class="ft"><button class="pri" data-a="close">關閉</button></div>`)}
+$('rev').onclick=review;
+$('save').onclick=()=>{const L=S.log.map(l=>(/^──/.test(l.s)?'\n':'')+(l.p?'對手 ':'你 ')+l.s).join('\n'),T=recs.map(r=>`第 ${r.t} 回合　生命 ${r.life.join(' : ')}\n　你的手牌：${r.hand[0].map(ZN).join('、')}\n　對手手牌：${r.hand[1].map(ZN).join('、')}\n　你出 ${res1(r)[0]}／對手出 ${res1(r)[1]}`).join('\n');
+ const a=document.createElement('a'),d=new Date();a.href=URL.createObjectURL(new Blob(['\ufeff鳴潮：對決 練牌紀錄\n\n'+L+'\n\n===== 每回合手牌 =====\n'+T],{type:'text/plain'}));a.download='鳴潮對局_'+d.getFullYear()+String(d.getMonth()+1).padStart(2,'0')+String(d.getDate()).padStart(2,'0')+'_'+String(d.getHours()).padStart(2,'0')+String(d.getMinutes()).padStart(2,'0')+'.txt';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)};
+function toast(s){const x=document.createElement('div');x.textContent=s;x.setAttribute('role','status');x.style.cssText='position:fixed;left:50%;top:60px;transform:translateX(-50%);background:var(--gold);color:#201a0c;padding:8px 16px;border-radius:8px;z-index:30;font-weight:700';document.body.append(x);setTimeout(()=>x.remove(),1800)}
+$('peekAI').onclick=()=>{showOpp=!showOpp;render()};$('tlog').onclick=()=>$('sd').classList.toggle('on');
+$('quit').onclick=()=>{if(S.over)return quit();modal('<h2>離開這一局？</h2><p>這局不會保留。</p><div class="ft"><button data-a="close">繼續打</button><button class="pri" id="qy">離開</button></div>');$('qy').onclick=e=>{e.stopPropagation();quit()}};
+function quit(){ver++;Q=null;$('mo').hidden=true;$('peek').hidden=true;$('game').hidden=true;$('setup').hidden=false}
+const RULES=`<h2>規則與未確定的處理</h2><p>依官方綜合規則書（2026-09-12）和卡牌 Q&amp;A（2026-12-15）。</p><ul><li>生命 20、起手 5 張、可換牌 1 次。每回合抽 2，先攻第 1 回合抽 1。</li><li>行動階段可以切換領隊、升級、充能各 1 次。升級要棄和新等級相同張數的手牌。</li><li>紅剋綠、綠剋藍、藍剋紅。同色比速度，速度相同由回合方獲勝；藍對藍平手。</li><li>紅色獲勝可以一直連擊，其他顏色要有追擊次數。</li></ul><h2>官方沒有明寫，這裡這樣處理</h2><ul><li>協奏區同名聲骸的加傷會疊加（可在設定關閉）。</li><li>椿 Lv2（第一次傷害 −1）把傷害減到 0 時，也算用掉這回合的減傷。</li><li>椿 Lv2（受到傷害 ＋1）不會把 0 傷害變成 1。</li><li>生命恢復沒有上限，可以超過 20。</li></ul><h2>為了少問問題，自動處理</h2><ul><li>「可以抽牌」「可以公開牌庫頂加入手牌」一律執行，「最多 2 張」一律拿 2 張。</li></ul><h2>AI</h2><ul><li>AI 不看你的手牌和牌庫，也不知道你的牌表，只用公開的牌推測。</li></ul><div class="ft"><button class="pri" data-a="close">關閉</button></div>`;
+$('rules0').onclick=$('rules1').onclick=()=>modal(RULES);
+document.addEventListener('keydown',e=>{if(e.key=='Escape'&&!$('mo').hidden&&(!Q||topK[Q.k]))$('mo').hidden=true});
+</script>
+</body>
+</html>

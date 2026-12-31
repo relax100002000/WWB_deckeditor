@@ -27,6 +27,9 @@
 - 更新資料：`tools/scrape_wwcg_console.js`（在官網卡片頁的 Console 執行，產生 cardData 行）
 
 ## Release note
+20261231 v1.15
+1. search/：牌組面板新增「刪除」按鈕，可刪除已儲存的牌組（與 deckeditor 主頁共用）
+
 20261230 v1.14
 1. search/：卡圖依捲動位置優先讀取（進入畫面才讀，快速捲過還沒讀完的卡圖會取消，讓頻寬留給目前看得到的卡）
 
